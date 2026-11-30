@@ -109,3 +109,17 @@ BEGIN
   END IF;
   RAISE NOTICE 'OK: interaction_type incluye calendar_add';
 END $$;
+
+-- 9. Invitados (rol anon): leen el catalogo, pero no datos personales.
+SET ROLE anon;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM places_nearby(-13.5167, -71.9788, 1000, 50)) = 0 THEN
+    RAISE EXCEPTION 'Un invitado (anon) no puede leer lugares';
+  END IF;
+  IF (SELECT count(*) FROM users) > 0 THEN
+    RAISE EXCEPTION 'Un invitado (anon) puede leer perfiles de usuarios';
+  END IF;
+  RAISE NOTICE 'OK: el invitado lee el catalogo y no ve perfiles';
+END $$;
+RESET ROLE;
