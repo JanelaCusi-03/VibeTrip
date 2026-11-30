@@ -100,3 +100,12 @@ BEGIN
   END IF;
   RAISE NOTICE 'OK: handle_new_user crea el perfil y el borrado es en cascada';
 END $$;
+
+-- 8. E9: la señal "calendar_add" existe en el ENUM de interacciones.
+DO $$
+BEGIN
+  IF NOT 'calendar_add' = ANY (enum_range(NULL::interaction_type)::TEXT[]) THEN
+    RAISE EXCEPTION 'Falta calendar_add en interaction_type';
+  END IF;
+  RAISE NOTICE 'OK: interaction_type incluye calendar_add';
+END $$;
