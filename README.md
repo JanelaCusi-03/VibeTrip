@@ -131,7 +131,7 @@ El contexto **no se guarda en el vector de gustos**: modula el puntaje al consul
 
 | ID | Requerimiento | Prio. |
 |---|---|---|
-| RF-01 | Autenticación por correo y Google (Supabase Auth) | M |
+| RF-01 | Autenticación con Google (Supabase Auth) y modo invitado — ✅ [E7](./docs/entregable-7/ENTREGABLE_7.md) | M |
 | RF-02 | Onboarding gamificado en ≤ 45 s con opción de saltar | M |
 | RF-03 | Generar y persistir el vector inicial de preferencias | M |
 | RF-04 | Registrar señales implícitas | M |
@@ -407,6 +407,7 @@ La optimización es reactiva y basada en datos:
 | 4 | Motor de recomendación y telemetría | ✅ Completado ([docs](./docs/entregable-4/ENTREGABLE_4.md)) |
 | 5 | UI/UX, geolocalización y pruebas (QA) | ✅ Completado ([docs](./docs/entregable-5/ENTREGABLE_5.md)) |
 | 6 | Integración y entrega continua (CI/CD v2) | ✅ Completado ([docs](./docs/entregable-6/ENTREGABLE_6.md)) |
+| 7 | Inicio de sesión con Google y sincronización del perfil | ✅ Completado ([docs](./docs/entregable-7/ENTREGABLE_7.md)) |
 | 8 | Carga masiva de lugares desde OpenStreetMap | ✅ Completado ([docs](./docs/entregable-8/ENTREGABLE_8.md)) |
 
 El plan de los Entregables 6 a 9 está en [`docs/plan-mejoras/PLAN_MEJORAS.md`](./docs/plan-mejoras/PLAN_MEJORAS.md).
@@ -456,7 +457,7 @@ Para usar Supabase (requiere las extensiones `vector` y `postgis`):
 supabase db reset                              # migraciones + seed.sql
 psql "$DATABASE_URL" -f supabase/seed_places.sql
 psql "$DATABASE_URL" -f supabase/seed_places_osm.sql   # lugares de OpenStreetMap (E8)
-flutter run --dart-define=SUPABASE_URL=https://<proyecto>.supabase.co             --dart-define=SUPABASE_PUBLISHABLE_KEY=<clave>
+flutter run --dart-define=SUPABASE_URL=https://<proyecto>.supabase.co             --dart-define=SUPABASE_PUBLISHABLE_KEY=<clave>             --dart-define=GOOGLE_WEB_CLIENT_ID=<client-id-web>.apps.googleusercontent.com   # login con Google (E7)
 ```
 
 Métricas para la sustentación (Precision@K y latencia):
