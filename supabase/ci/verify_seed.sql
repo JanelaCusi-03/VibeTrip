@@ -100,3 +100,26 @@ BEGIN
   END IF;
   RAISE NOTICE 'OK: handle_new_user crea el perfil y el borrado es en cascada';
 END $$;
+
+-- 8. E9: la señal "calendar_add" existe en el ENUM de interacciones.
+DO $$
+BEGIN
+  IF NOT 'calendar_add' = ANY (enum_range(NULL::interaction_type)::TEXT[]) THEN
+    RAISE EXCEPTION 'Falta calendar_add en interaction_type';
+  END IF;
+  RAISE NOTICE 'OK: interaction_type incluye calendar_add';
+END $$;
+
+-- 9. Invitados (rol anon): leen el catalogo, pero no datos personales.
+SET ROLE anon;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM places_nearby(-13.5167, -71.9788, 1000, 50)) = 0 THEN
+    RAISE EXCEPTION 'Un invitado (anon) no puede leer lugares';
+  END IF;
+  IF (SELECT count(*) FROM users) > 0 THEN
+    RAISE EXCEPTION 'Un invitado (anon) puede leer perfiles de usuarios';
+  END IF;
+  RAISE NOTICE 'OK: el invitado lee el catalogo y no ve perfiles';
+END $$;
+RESET ROLE;

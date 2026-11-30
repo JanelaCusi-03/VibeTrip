@@ -8,6 +8,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/domain/context_types.dart';
 import '../../../core/domain/tag_weight.dart';
 import '../../../core/presentation/category_style.dart';
+import '../../calendar/domain/entities/calendar_entry.dart';
+import '../../calendar/presentation/schedule_visit_sheet.dart';
 import '../../profile/domain/entities/user_profile.dart';
 import '../../profile/presentation/user_profile_controller.dart';
 import '../../recommendation/domain/entities/recommendation_result.dart';
@@ -90,6 +92,32 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     }
   }
 
+  /// HU-08: agenda la visita y la registra como señal fuerte de interés.
+  Future<void> _scheduleVisit(Place place, RecommendationResult? result) async {
+    final ScheduledVisit? visit = await showScheduleVisitSheet(
+      context,
+      place: place,
+      recommendationReason: result?.explanation,
+    );
+    if (visit == null || !mounted) return;
+    unawaited(
+      _profileController.recordInteraction(
+        place: place,
+        type: InteractionType.calendarAdd,
+        matchScore: result?.matchScore,
+      ),
+    );
+    ref.invalidate(nextScheduledVisitProvider(place.id));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Visita agendada en ${visit.destination.label}: '
+          '${formatVisitDate(visit.startsAt)} ✓',
+        ),
+      ),
+    );
+  }
+
   Future<void> _discard(Place place) async {
     await _profileController.recordInteraction(
       place: place,
@@ -158,6 +186,8 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
             onDirections: () => _openDirections(place),
             onDiscard: () => _discard(place),
             onOpenSource: () => _openSource(place),
+            nextVisit: ref.watch(nextScheduledVisitProvider(place.id)),
+            onScheduleVisit: () => _scheduleVisit(place, result),
           ),
         );
       },
@@ -174,6 +204,8 @@ class _PlaceDetailView extends StatelessWidget {
     required this.onDirections,
     required this.onDiscard,
     required this.onOpenSource,
+    required this.nextVisit,
+    required this.onScheduleVisit,
   });
 
   final Place place;
@@ -183,6 +215,8 @@ class _PlaceDetailView extends StatelessWidget {
   final VoidCallback onDirections;
   final VoidCallback onDiscard;
   final VoidCallback onOpenSource;
+  final ScheduledVisit? nextVisit;
+  final VoidCallback onScheduleVisit;
 
   static const Map<String, String> _factorLabels = <String, String>{
     'affinity': 'Afinidad con tus gustos',
@@ -280,6 +314,18 @@ class _PlaceDetailView extends StatelessWidget {
             onPressed: onDirections,
             icon: const Icon(Icons.directions),
             label: const Text('Cómo llegar'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onScheduleVisit,
+            icon: Icon(
+              nextVisit == null ? Icons.event : Icons.event_available,
+            ),
+            label: Text(
+              nextVisit == null
+                  ? 'Agendar visita'
+                  : 'Agendado: ${formatVisitDate(nextVisit!.startsAt)} ✓',
+            ),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(

@@ -46,6 +46,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- «Agendar visita» abre la app de calendario como invitado (E9). -->
+        <intent>
+            <action android:name="android.intent.action.INSERT"/>
+            <data android:mimeType="vnd.android.cursor.item/event"/>
+        </intent>
         <!-- «Cómo llegar» abre la app de mapas o el navegador (RF-14). -->
         <intent>
             <action android:name="android.intent.action.VIEW"/>

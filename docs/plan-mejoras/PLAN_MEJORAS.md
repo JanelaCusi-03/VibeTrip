@@ -711,6 +711,8 @@ docs(entregable-8): document bulk place import
 
 ## ENTREGABLE 9 — Integración con Google Calendar
 
+> **Estado (2026-11-30): implementado en la rama `feat/google-calendar`.** Detalle en [`docs/entregable-9/ENTREGABLE_9.md`](../entregable-9/ENTREGABLE_9.md). Diferencia con el plan: el registro anti-duplicados es local (`shared_preferences`), no una tabla `user_calendar_entries`.
+
 **Rama:** `feat/google-calendar` · **Tamaño:** 5 pts · **Responsable sugerido:** Mobile Lead
 
 ### Objetivo
