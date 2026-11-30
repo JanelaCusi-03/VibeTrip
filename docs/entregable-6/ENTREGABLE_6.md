@@ -94,11 +94,30 @@ La cuenta del equipo que subió este entregable no es administradora del reposit
 
 ## 4. Resultados
 
-Ver el PR de este entregable y la pestaña **Actions** del repositorio.
+Ejecución del 2026-11-30 en el PR #8 ([run 46335153285](https://github.com/JanelaCusi-03/VibeTrip/actions/runs/46335153285)):
 
 | Job | Resultado | Duración |
 |---|---|---|
-| Formato, análisis y pruebas | _por completar_ | |
-| Migraciones y seeds (Supabase local) | _por completar_ | |
-| Prueba de integración (emulador Android) | _por completar_ | |
-| Build APK (debug) | _por completar_ | |
+| Formato, análisis y pruebas | ✅ 180 pruebas, cobertura de dominio ≥ 90 % | 1 min 9 s |
+| Migraciones y seeds (Supabase local) | ✅ 9 migraciones y 3 seeds aplicados; `No schema errors found` | 1 min 5 s |
+| Prueba de integración (emulador Android) | ✅ onboarding → feed → mapa → detalle | 6 min 16 s |
+| Build APK (debug) | ✅ | 5 min 5 s |
+
+Salida de la verificación de la base de datos:
+
+```text
+NOTICE:  OK: 1687 lugares (1669 de OSM), 497 en 1 km de la Plaza de Armas
+NOTICE:  OK: reaplicar seed_places_osm.sql no duplica lugares
+Linting schema: public
+No schema errors found
+```
+
+### Errores que el pipeline encontró y se corrigieron
+
+| Problema | Cómo se detectó | Corrección |
+|---|---|---|
+| Flutter 3.50 (nueva *stable*) depreca `package:flutter/material.dart` y rompía `flutter analyze` | El CI del PR #7 falló sin cambios de código | Versión fija 3.47.6 |
+| PostGIS y pgvector instalados en `public`: `db lint` reportaba 6 errores internos de PostGIS y Supabase lo marca como riesgo | Job `base-de-datos` | Extensiones en el esquema `extensions` y `search_path` fijo en las funciones del proyecto (migración `20261128000002`) |
+| En pantallas pequeñas, los botones del detalle no se construían hasta hacer *scroll* | Job `integracion` en el emulador | La prueba se desplaza hasta los botones |
+
+Esto confirma el valor del CI: **por primera vez las migraciones del E1 y el E8 se ejecutaron contra Postgres real** (backlog #31) y pasaron.
