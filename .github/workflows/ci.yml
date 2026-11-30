@@ -77,8 +77,10 @@ jobs:
       - name: Verificar datos y consulta por radio
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/ci/verify_seed.sql
 
-      - name: Lint del esquema (plpgsql_check)
-        run: supabase db lint --level error --fail-on error
+      # Solo el esquema del proyecto: las funciones internas de PostGIS
+      # (esquema `extensions`) dan falsos positivos en plpgsql_check.
+      - name: Lint de las funciones del proyecto (plpgsql_check)
+        run: supabase db lint --schema public --level warning --fail-on error
 
   integracion:
     name: Prueba de integración (emulador Android)
