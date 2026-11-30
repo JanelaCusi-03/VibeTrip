@@ -78,6 +78,14 @@ void main() {
 
     // RF-10: detalle del primer lugar recomendado.
     await tapAndSettle(tester, find.textContaining('% match').first);
+    expect(find.text('¿Por qué este puntaje?'), findsOneWidget);
+    // En pantallas pequeñas los botones están debajo del pliegue y la lista
+    // aún no los construye: se desplaza hasta verlos.
+    await tester.scrollUntilVisible(
+      find.text('No me interesa'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Cómo llegar'), findsOneWidget);
     expect(find.text('No me interesa'), findsOneWidget);
   });
