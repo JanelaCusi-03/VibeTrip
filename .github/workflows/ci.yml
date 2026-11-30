@@ -78,7 +78,7 @@ jobs:
         run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/ci/verify_seed.sql
 
       - name: Lint del esquema (plpgsql_check)
-        run: supabase db lint --local --level error --fail-on error
+        run: supabase db lint --level error --fail-on error
 
   integracion:
     name: Prueba de integración (emulador Android)

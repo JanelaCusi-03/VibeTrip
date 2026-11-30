@@ -2,6 +2,8 @@
 -- Cada bloque lanza una excepción si algo no cumple; con ON_ERROR_STOP=1
 -- psql termina con código distinto de 0 y el job falla.
 
+SET search_path = public, extensions;
+
 DO $$
 DECLARE
   total_places    INTEGER;
