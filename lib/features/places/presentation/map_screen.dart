@@ -13,17 +13,52 @@ import '../../recommendation/domain/entities/recommendation_result.dart';
 import '../../recommendation/presentation/feed_providers.dart';
 import '../domain/entities/place.dart';
 import '../domain/entities/place_category.dart';
+import '../domain/services/grid_clusterer.dart';
 
 /// Mapa interactivo con pines personalizados por categoría (RF-13).
-class MapScreen extends ConsumerWidget {
+///
+/// Con cientos de lugares los pines cercanos se agrupan en burbujas con el
+/// número de lugares; al tocar una burbuja el mapa se acerca (E8).
+class MapScreen extends ConsumerStatefulWidget {
   const MapScreen({super.key});
 
   static const String tileUrlTemplate =
       'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   static const String userAgentPackageName = 'pe.edu.unsaac.vibetrip';
+  static const double initialZoom = 14.5;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends ConsumerState<MapScreen> {
+  static const GridClusterer _clusterer = GridClusterer();
+
+  final MapController _mapController = MapController();
+
+  /// Zoom redondeado a medios niveles: evita reagrupar en cada cuadro.
+  double _clusteringZoom = MapScreen.initialZoom;
+
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  void _onPositionChanged(MapCamera camera, bool hasGesture) {
+    final double roundedZoom = (camera.zoom * 2).roundToDouble() / 2;
+    if (roundedZoom != _clusteringZoom) {
+      setState(() => _clusteringZoom = roundedZoom);
+    }
+  }
+
+  void _zoomInto(PlaceCluster cluster) => _mapController.move(
+        _toLatLng(cluster.center),
+        _mapController.camera.zoom + 2,
+      );
+
+  @override
+  Widget build(BuildContext context) {
     final List<Place> places = ref.watch(placesProvider).value ?? <Place>[];
     final UserProfile? profile = ref.watch(userProfileControllerProvider).value;
     final GeoPoint userLocation =
@@ -38,37 +73,52 @@ class MapScreen extends ConsumerWidget {
     final List<Place> visiblePlaces = places
         .where((place) => !(profile?.isDiscarded(place.id) ?? false))
         .toList();
+    final List<PlaceCluster> clusters =
+        _clusterer.cluster(visiblePlaces, zoom: _clusteringZoom);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mapa')),
       body: Stack(
         children: <Widget>[
           FlutterMap(
+            mapController: _mapController,
             options: MapOptions(
               initialCenter: _toLatLng(userLocation),
-              initialZoom: 14.5,
+              initialZoom: MapScreen.initialZoom,
+              onPositionChanged: _onPositionChanged,
             ),
             children: <Widget>[
               TileLayer(
-                urlTemplate: tileUrlTemplate,
-                userAgentPackageName: userAgentPackageName,
+                urlTemplate: MapScreen.tileUrlTemplate,
+                userAgentPackageName: MapScreen.userAgentPackageName,
               ),
               MarkerLayer(
                 markers: <Marker>[
-                  for (final Place place in visiblePlaces)
-                    Marker(
-                      point: _toLatLng(place.location),
-                      width: 48,
-                      height: 48,
-                      child: _CategoryPin(
-                        place: place,
-                        onTap: () => _showPlaceSheet(
-                          context,
-                          place,
-                          resultsByPlaceId[place.id],
+                  for (final PlaceCluster cluster in clusters)
+                    if (cluster.isSingle)
+                      Marker(
+                        point: _toLatLng(cluster.places.single.location),
+                        width: 48,
+                        height: 48,
+                        child: _CategoryPin(
+                          place: cluster.places.single,
+                          onTap: () => _showPlaceSheet(
+                            context,
+                            cluster.places.single,
+                            resultsByPlaceId[cluster.places.single.id],
+                          ),
+                        ),
+                      )
+                    else
+                      Marker(
+                        point: _toLatLng(cluster.center),
+                        width: 52,
+                        height: 52,
+                        child: _ClusterBubble(
+                          size: cluster.size,
+                          onTap: () => _zoomInto(cluster),
                         ),
                       ),
-                    ),
                   // Al final para que el punto quede encima de los pines.
                   Marker(
                     point: _toLatLng(userLocation),
@@ -158,6 +208,43 @@ class _CategoryPin extends StatelessWidget {
             CategoryStyle.iconOf(place.category),
             color: Colors.white,
             size: 22,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ClusterBubble extends StatelessWidget {
+  const _ClusterBubble({required this.size, required this.onTap});
+
+  final int size;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: '$size lugares; toca para acercar',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.primary,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 3),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(blurRadius: 4, color: Colors.black26),
+            ],
+          ),
+          child: Text(
+            size > 99 ? '99+' : '$size',
+            style: TextStyle(
+              color: colors.onPrimary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ),
