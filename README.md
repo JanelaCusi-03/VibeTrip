@@ -149,6 +149,7 @@ El contexto **no se guarda en el vector de gustos**: modula el puntaje al consul
 | RF-16 | Privacidad: consentimiento, exportar y eliminar datos | M |
 | RF-17 | Reiniciar o reajustar gustos | C |
 | RF-18 | Catálogo de ≥ 300 lugares reales importados de OpenStreetMap y actualizado cada mes | M |
+| RF-19 | Agendar visitas en Google Calendar (o el calendario del celular) sin duplicados — ✅ [E9](./docs/entregable-9/ENTREGABLE_9.md) | S |
 
 ### No funcionales (medibles)
 
@@ -408,6 +409,7 @@ La optimización es reactiva y basada en datos:
 | 5 | UI/UX, geolocalización y pruebas (QA) | ✅ Completado ([docs](./docs/entregable-5/ENTREGABLE_5.md)) |
 | 6 | Integración y entrega continua (CI/CD v2) | ✅ Completado ([docs](./docs/entregable-6/ENTREGABLE_6.md)) |
 | 7 | Inicio de sesión con Google y sincronización del perfil | ✅ Completado ([docs](./docs/entregable-7/ENTREGABLE_7.md)) |
+| 9 | Agendar visitas en Google Calendar | ✅ Completado ([docs](./docs/entregable-9/ENTREGABLE_9.md)) |
 | 8 | Carga masiva de lugares desde OpenStreetMap | ✅ Completado ([docs](./docs/entregable-8/ENTREGABLE_8.md)) |
 
 El plan de los Entregables 6 a 9 está en [`docs/plan-mejoras/PLAN_MEJORAS.md`](./docs/plan-mejoras/PLAN_MEJORAS.md).
