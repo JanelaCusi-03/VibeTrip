@@ -148,6 +148,7 @@ El contexto **no se guarda en el vector de gustos**: modula el puntaje al consul
 | RF-15 | Modo sin conexión: caché y cola de eventos | M |
 | RF-16 | Privacidad: consentimiento, exportar y eliminar datos | M |
 | RF-17 | Reiniciar o reajustar gustos | C |
+| RF-18 | Catálogo de ≥ 300 lugares reales importados de OpenStreetMap y actualizado cada mes | M |
 
 ### No funcionales (medibles)
 
@@ -399,6 +400,9 @@ La optimización es reactiva y basada en datos:
 | 3 | Capa de dominio, datos y modelos en Dart | ✅ Completado ([docs](./docs/entregable-3/ENTREGABLE_3.md)) |
 | 4 | Motor de recomendación y telemetría | ✅ Completado ([docs](./docs/entregable-4/ENTREGABLE_4.md)) |
 | 5 | UI/UX, geolocalización y pruebas (QA) | ✅ Completado ([docs](./docs/entregable-5/ENTREGABLE_5.md)) |
+| 8 | Carga masiva de lugares desde OpenStreetMap | ✅ Completado ([docs](./docs/entregable-8/ENTREGABLE_8.md)) |
+
+El plan de los Entregables 6 a 9 está en [`docs/plan-mejoras/PLAN_MEJORAS.md`](./docs/plan-mejoras/PLAN_MEJORAS.md).
 
 ## Estructura del repositorio
 
@@ -406,7 +410,8 @@ La optimización es reactiva y basada en datos:
 VibeTrip/
 ├── .github/workflows/ci.yml        # CI: formato, análisis, pruebas, gate de cobertura, APK
 ├── android/ · ios/                 # Plataformas (permisos de ubicación e internet)
-├── assets/seed/places.json         # 18 lugares de Cusco (modo local)
+├── assets/seed/places.json         # 18 lugares curados de Cusco (modo local)
+├── assets/seed/places_osm.json     # 1 669 lugares importados de OpenStreetMap (ODbL)
 ├── docs/
 │   ├── entregable-1/ … entregable-5/
 │   ├── metodologia-kanban/         # Guía del tablero Kanban del proyecto
@@ -418,7 +423,7 @@ VibeTrip/
 │       ├── profile/                # Perfil, onboarding y privacidad
 │       ├── recommendation/         # Motor, contexto (GPS, clima) y feed
 │       └── telemetry/              # Eventos, aprendizaje del vector y tracker
-├── supabase/                       # Migraciones, seed.sql y seed_places.sql
+├── supabase/                       # Migraciones, seed.sql, seed_places.sql y seed_places_osm.sql
 ├── test/                           # Unitarias, widget y evaluación (119 pruebas)
 └── tool/                           # check_coverage.dart, generate_seed_sql.dart
 ```
@@ -436,13 +441,14 @@ flutter test --coverage
 flutter run
 ```
 
-Sin configuración extra la app funciona en **modo local** con los lugares de `assets/seed/places.json`. Si el GPS está lejos de Cusco, usa el ícono de ubicación de la barra superior para cambiar a la zona manual «Centro de Cusco».
+Sin configuración extra la app funciona en **modo local** con los lugares de `assets/seed/places.json` y `assets/seed/places_osm.json`. Si el GPS está lejos de Cusco, usa el ícono de ubicación de la barra superior para cambiar a la zona manual «Centro de Cusco».
 
 Para usar Supabase (requiere las extensiones `vector` y `postgis`):
 
 ```bash
 supabase db reset                              # migraciones + seed.sql
 psql "$DATABASE_URL" -f supabase/seed_places.sql
+psql "$DATABASE_URL" -f supabase/seed_places_osm.sql   # lugares de OpenStreetMap (E8)
 flutter run --dart-define=SUPABASE_URL=https://<proyecto>.supabase.co             --dart-define=SUPABASE_PUBLISHABLE_KEY=<clave>
 ```
 
