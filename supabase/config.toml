@@ -1,0 +1,28 @@
+# Configuración de la CLI de Supabase para el entorno local y el CI.
+# Solo se usa la base de datos: `supabase db start` levanta Postgres,
+# aplica supabase/migrations/* y carga los seeds en este orden.
+project_id = "vibetrip"
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql", "./seed_places.sql", "./seed_places_osm.sql"]
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+
+[auth.external.google]
+# Se activa en el Entregable 7 (login con Google).
+enabled = false
