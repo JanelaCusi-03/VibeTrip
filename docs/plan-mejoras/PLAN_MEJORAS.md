@@ -83,6 +83,8 @@ Lo hace la persona con rol **Data/Backend Engineer**.
 
 ## ENTREGABLE 6 — Integración continua y entrega continua (CI/CD v2)
 
+> **Estado (2026-11-30): implementado en el PR #8 (`chore/ci-cd-v2`), con los 4 jobs en verde.** Detalle en [`docs/entregable-6/ENTREGABLE_6.md`](../entregable-6/ENTREGABLE_6.md). La protección de `main` queda pendiente: requiere permisos de administradora.
+
 **Rama:** `chore/ci-cd-v2` · **Tamaño:** 5 pts · **Responsable sugerido:** Scrum Master
 
 ### Objetivo

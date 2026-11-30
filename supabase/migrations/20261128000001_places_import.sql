@@ -32,7 +32,7 @@ CREATE OR REPLACE FUNCTION places_nearby(
   radius_m    INTEGER DEFAULT 3000,
   max_results INTEGER DEFAULT 500
 ) RETURNS SETOF places
-LANGUAGE sql STABLE SECURITY INVOKER SET search_path = public AS $$
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = public, extensions AS $$
   SELECT p.*
   FROM places p
   WHERE p.is_active

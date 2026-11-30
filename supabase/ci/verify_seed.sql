@@ -1,0 +1,81 @@
+-- Verificación del esquema y los seeds (job "base-de-datos" del CI, E6).
+-- Cada bloque lanza una excepción si algo no cumple; con ON_ERROR_STOP=1
+-- psql termina con código distinto de 0 y el job falla.
+
+SET search_path = public, extensions;
+
+DO $$
+DECLARE
+  total_places    INTEGER;
+  osm_places      INTEGER;
+  zero_vectors    INTEGER;
+  nearby_count    INTEGER;
+  farthest_meters DOUBLE PRECISION;
+  district_count  INTEGER;
+BEGIN
+  -- 1. Catálogo: 48 etiquetas y categorías nuevas del E8
+  IF (SELECT count(*) FROM tags) <> 48 THEN
+    RAISE EXCEPTION 'Se esperaban 48 etiquetas, hay %', (SELECT count(*) FROM tags);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM categories WHERE slug = 'mercado')
+     OR NOT EXISTS (SELECT 1 FROM categories WHERE slug = 'artesania') THEN
+    RAISE EXCEPTION 'Faltan las categorías mercado o artesania';
+  END IF;
+
+  -- 2. Lugares curados + importados de OpenStreetMap
+  SELECT count(*) INTO total_places FROM places;
+  SELECT count(*) INTO osm_places FROM places WHERE source = 'osm';
+  IF osm_places < 300 THEN
+    RAISE EXCEPTION 'Se esperaban al menos 300 lugares de OSM, hay %', osm_places;
+  END IF;
+  IF total_places - osm_places < 18 THEN
+    RAISE EXCEPTION 'Faltan lugares curados: % de 18', total_places - osm_places;
+  END IF;
+
+  -- 3. El trigger de place_tags calculó embedding y tag_weights
+  SELECT count(*) INTO zero_vectors
+  FROM places WHERE embedding IS NULL OR tag_weights = '{}'::jsonb;
+  IF zero_vectors > 0 THEN
+    RAISE EXCEPTION '% lugares sin vector de etiquetas', zero_vectors;
+  END IF;
+
+  -- 4. Distritos de la provincia de Cusco
+  SELECT count(DISTINCT district) INTO district_count
+  FROM places
+  WHERE district IN ('Cusco', 'Wanchaq', 'San Sebastián', 'San Jerónimo',
+                     'Santiago', 'Saylla', 'Poroy', 'Ccorca');
+  IF district_count < 8 THEN
+    RAISE EXCEPTION 'Solo % de los 8 distritos de la provincia', district_count;
+  END IF;
+
+  -- 5. RPC places_nearby: radio, orden y tope de 500 (RNF-01)
+  SELECT count(*), max(ST_Distance(
+           location, ST_SetSRID(ST_MakePoint(-71.9788, -13.5167), 4326)::geography))
+    INTO nearby_count, farthest_meters
+  FROM places_nearby(-13.5167, -71.9788, 1000, 500);
+  IF nearby_count = 0 THEN
+    RAISE EXCEPTION 'places_nearby no devolvió lugares en la Plaza de Armas';
+  END IF;
+  IF farthest_meters > 1000 THEN
+    RAISE EXCEPTION 'places_nearby devolvió un lugar a % m (radio 1000)', farthest_meters;
+  END IF;
+  IF (SELECT count(*) FROM places_nearby(-13.5167, -71.9788, 50000, 5000)) > 500 THEN
+    RAISE EXCEPTION 'places_nearby no respeta el tope de 500';
+  END IF;
+
+  RAISE NOTICE 'OK: % lugares (% de OSM), % en 1 km de la Plaza de Armas',
+    total_places, osm_places, nearby_count;
+END $$;
+
+-- 6. El seed de OSM es idempotente: aplicarlo de nuevo no duplica.
+\set QUIET on
+CREATE TEMP TABLE conteo_antes AS SELECT count(*) AS n FROM places;
+\i supabase/seed_places_osm.sql
+\set QUIET off
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM places) <> (SELECT n FROM conteo_antes) THEN
+    RAISE EXCEPTION 'Reaplicar seed_places_osm.sql cambió el número de lugares';
+  END IF;
+  RAISE NOTICE 'OK: reaplicar seed_places_osm.sql no duplica lugares';
+END $$;
