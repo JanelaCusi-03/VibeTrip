@@ -36,6 +36,7 @@ dependencies:
   url_launcher: ^6.3.3
   # Detecta el % visible de cada tarjeta para medir el dwell time (RF-04).
   visibility_detector: ^0.4.0+2
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:

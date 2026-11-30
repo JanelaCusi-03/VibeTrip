@@ -8,7 +8,12 @@ import '../../features/places/data/datasources/place_remote_data_source.dart';
 import '../../features/places/data/repositories/cached_place_repository.dart';
 import '../../features/places/data/repositories/remote_place_repository.dart';
 import '../../features/places/domain/repositories/place_repository.dart';
+import '../../features/auth/data/local_auth_repository.dart';
+import '../../features/auth/data/supabase_auth_repository.dart';
+import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/profile/data/local_user_profile_repository.dart';
+import '../../features/profile/data/profile_remote_data_source.dart';
+import '../../features/profile/data/synced_user_profile_repository.dart';
 import '../../features/profile/domain/repositories/user_profile_repository.dart';
 import '../../features/recommendation/data/device_context_sensor.dart';
 import '../../features/recommendation/data/open_meteo_weather_source.dart';
@@ -49,10 +54,38 @@ final Provider<PlaceRepository> placeRepositoryProvider =
   );
 });
 
-final Provider<UserProfileRepository> userProfileRepositoryProvider =
-    Provider<UserProfileRepository>(
+/// Inicio de sesión con Google (E7). Sin Supabase o sin el Client ID web la
+/// app funciona solo en modo invitado.
+final Provider<AuthRepository> authRepositoryProvider =
+    Provider<AuthRepository>(
+  (ref) => AppConfig.isGoogleSignInConfigured
+      ? SupabaseAuthRepository(
+          authClient: Supabase.instance.client.auth,
+          googleIdTokenSource: NativeGoogleIdTokenSource(
+            webClientId: AppConfig.googleWebClientId,
+          ),
+        )
+      : const LocalAuthRepository(),
+);
+
+/// Copia del perfil en el dispositivo (siempre existe).
+final Provider<LocalUserProfileRepository> localUserProfileRepositoryProvider =
+    Provider<LocalUserProfileRepository>(
   (ref) => LocalUserProfileRepository(ref.watch(sharedPreferencesProvider)),
 );
+
+/// Con Supabase, el perfil local se sincroniza con la cuenta (Decorator).
+final Provider<UserProfileRepository> userProfileRepositoryProvider =
+    Provider<UserProfileRepository>((ref) {
+  final LocalUserProfileRepository localRepository =
+      ref.watch(localUserProfileRepositoryProvider);
+  if (!AppConfig.isSupabaseConfigured) return localRepository;
+  return SyncedUserProfileRepository(
+    localRepository: localRepository,
+    remoteDataSource: SupabaseProfileRemoteDataSource(Supabase.instance.client),
+    currentAccountId: () => ref.read(authRepositoryProvider).currentUser?.id,
+  );
+});
 
 final Provider<InteractionRepository> interactionRepositoryProvider =
     Provider<InteractionRepository>(

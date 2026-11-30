@@ -79,3 +79,24 @@ BEGIN
   END IF;
   RAISE NOTICE 'OK: reaplicar seed_places_osm.sql no duplica lugares';
 END $$;
+
+-- 7. E7: crear una cuenta en auth.users crea su fila en public.users.
+DO $$
+DECLARE
+  new_account UUID := gen_random_uuid();
+  created_name TEXT;
+BEGIN
+  INSERT INTO auth.users (id, email, raw_user_meta_data, aud, role)
+  VALUES (new_account, 'viajera@example.com',
+          '{"full_name": "Viajera de Prueba"}'::jsonb,
+          'authenticated', 'authenticated');
+  SELECT display_name INTO created_name FROM public.users WHERE id = new_account;
+  IF created_name IS DISTINCT FROM 'Viajera de Prueba' THEN
+    RAISE EXCEPTION 'handle_new_user no creó el perfil (display_name = %)', created_name;
+  END IF;
+  DELETE FROM auth.users WHERE id = new_account;
+  IF EXISTS (SELECT 1 FROM public.users WHERE id = new_account) THEN
+    RAISE EXCEPTION 'Borrar la cuenta no borró su perfil (ON DELETE CASCADE)';
+  END IF;
+  RAISE NOTICE 'OK: handle_new_user crea el perfil y el borrado es en cascada';
+END $$;

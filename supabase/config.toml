@@ -24,5 +24,9 @@ enabled = true
 site_url = "http://127.0.0.1:3000"
 
 [auth.external.google]
-# Se activa en el Entregable 7 (login con Google).
+# Login con Google (E7). En local y en el CI queda apagado porque necesita
+# credenciales reales; en el proyecto de Supabase se activa desde el panel
+# (Authentication → Providers → Google) con el Client ID web.
 enabled = false
+# Los ID tokens nativos de Android no traen nonce.
+skip_nonce_check = true

@@ -3,11 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/domain/context_types.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/dependency_providers.dart';
+import '../../auth/domain/entities/app_user.dart';
+import '../../auth/domain/services/profile_account_linker.dart';
+import '../../auth/presentation/auth_providers.dart';
 import '../../places/domain/entities/place.dart';
 import '../../recommendation/domain/entities/recommendation_context.dart';
 import '../../telemetry/domain/entities/interaction_type.dart';
 import '../../telemetry/domain/services/preference_vector_updater.dart';
 import '../../telemetry/domain/services/telemetry_service.dart';
+import '../data/synced_user_profile_repository.dart';
 import '../domain/entities/user_profile.dart';
 import '../domain/onboarding/onboarding_vector_builder.dart';
 import '../domain/repositories/user_profile_repository.dart';
@@ -26,12 +30,35 @@ class UserProfileController extends AsyncNotifier<UserProfile> {
   TelemetryService get _telemetryService => ref.read(telemetryServiceProvider);
 
   /// Carga el perfil (o crea uno nuevo) y aplica el olvido temporal.
+  ///
+  /// Se reconstruye cuando cambia la cuenta (iniciar o cerrar sesión, E7):
+  /// con sesión, [ProfileAccountLinker] decide entre el perfil de la nube y
+  /// el de invitado que había en el dispositivo.
   @override
   Future<UserProfile> build() async {
-    final UserProfile storedProfile = await _repository.loadProfile() ??
-        UserProfile.initial(id: ref.read(uuidProvider).v4());
+    final String? accountId =
+        await ref.watch(authUserProvider.selectAsync((user) => user?.id));
+    UserProfile? storedProfile = await _repository.loadProfile();
+
+    if (accountId != null) {
+      final AppUser user = ref.read(authUserProvider).requireValue!;
+      final UserProfileRepository repository = _repository;
+      final UserProfile? remoteProfile =
+          repository is SyncedUserProfileRepository &&
+                  storedProfile?.id != accountId
+              ? await repository.loadAccountProfile(accountId)
+              : null;
+      storedProfile = const ProfileAccountLinker().link(
+        user: user,
+        localProfile: storedProfile,
+        remoteProfile: remoteProfile,
+      );
+    }
+
+    final UserProfile profile =
+        storedProfile ?? UserProfile.initial(id: ref.read(uuidProvider).v4());
     final UserProfile decayedProfile = const PreferenceVectorUpdater()
-        .applyTemporalDecay(storedProfile, ref.read(clockProvider)());
+        .applyTemporalDecay(profile, ref.read(clockProvider)());
     await _repository.saveProfile(decayedProfile);
     return decayedProfile;
   }
@@ -120,6 +147,13 @@ class UserProfileController extends AsyncNotifier<UserProfile> {
     await _repository.deleteProfile();
     await ref.read(interactionRepositoryProvider).clear();
     ref.invalidateSelf();
+  }
+
+  /// Al cerrar sesión (E7): borra el perfil y la cola de telemetría del
+  /// dispositivo, pero no los datos de la cuenta en la nube.
+  Future<void> forgetLocalData() async {
+    await ref.read(localUserProfileRepositoryProvider).deleteProfile();
+    await ref.read(interactionRepositoryProvider).clear();
   }
 
   /// Tras cada `await` se comprueba `ref.mounted`: el provider pudo

@@ -240,6 +240,8 @@ docs(readme): fix telemetry queue storage description
 
 ## ENTREGABLE 7 — Inicio de sesión con Google (RF-01)
 
+> **Estado (2026-11-30): implementado en la rama `feat/auth-google`.** Para que funcione en un celular falta crear el proyecto en Supabase y las credenciales de Google ([guía](../entregable-7/ENTREGABLE_7.md#3-guía-de-configuración-una-sola-vez)).
+
 **Rama:** `feat/auth-google` · **Tamaño:** 8 pts · **Responsable sugerido:** Mobile Lead
 
 ### Objetivo

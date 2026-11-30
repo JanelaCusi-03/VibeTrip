@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibetrip/app.dart';
@@ -67,7 +68,13 @@ final List<Place> testPlaces = <Place>[
 ];
 
 /// Monta la app completa con dependencias falsas (DI con overrides).
-Future<void> pumpVibeTrip(WidgetTester tester) async {
+///
+/// [extraOverrides] permite reemplazar más dependencias (p. ej. el
+/// repositorio de autenticación en las pruebas del E7).
+Future<void> pumpVibeTrip(
+  WidgetTester tester, {
+  List<Override> extraOverrides = const <Override>[],
+}) async {
   // Pantalla alta para que todas las tarjetas de prueba estén construidas.
   tester.view.physicalSize = const Size(1080, 3200);
   tester.view.devicePixelRatio = 1.5;
@@ -83,6 +90,7 @@ Future<void> pumpVibeTrip(WidgetTester tester) async {
             .overrideWithValue(FakePlaceRepository(testPlaces)),
         contextSensorProvider.overrideWithValue(FakeContextSensor()),
         clockProvider.overrideWithValue(() => DateTime(2026, 10, 24, 19)),
+        ...extraOverrides,
       ],
       child: const VibeTripApp(),
     ),
