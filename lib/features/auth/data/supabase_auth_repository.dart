@@ -12,6 +12,11 @@ abstract interface class GoogleIdTokenSource {
   /// Lanza [SignInCancelledException] si el usuario cierra el selector.
   Future<String> obtainIdToken();
 
+  /// Token de acceso OAuth con [scopes] (permiso incremental, E9). Solo pide
+  /// permiso al usuario si aún no lo dio. Lanza [SignInCancelledException] si
+  /// lo rechaza.
+  Future<String> obtainAccessToken(List<String> scopes);
+
   Future<void> signOut();
 }
 
@@ -47,6 +52,27 @@ class NativeGoogleIdTokenSource implements GoogleIdTokenSource {
       }
       throw SignInFailedException(
         'No se pudo iniciar sesión con Google.',
+        cause: error,
+      );
+    }
+  }
+
+  @override
+  Future<String> obtainAccessToken(List<String> scopes) async {
+    await _ensureInitialized();
+    final GoogleSignInAuthorizationClient client =
+        GoogleSignIn.instance.authorizationClient;
+    try {
+      final GoogleSignInClientAuthorization authorization =
+          await client.authorizationForScopes(scopes) ??
+              await client.authorizeScopes(scopes);
+      return authorization.accessToken;
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        throw const SignInCancelledException();
+      }
+      throw SignInFailedException(
+        'Google no concedió el permiso solicitado.',
         cause: error,
       );
     }

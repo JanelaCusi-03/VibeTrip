@@ -57,15 +57,25 @@ final Provider<PlaceRepository> placeRepositoryProvider =
 /// Inicio de sesión con Google (E7). Sin Supabase o sin el Client ID web la
 /// app funciona solo en modo invitado.
 final Provider<AuthRepository> authRepositoryProvider =
-    Provider<AuthRepository>(
-  (ref) => AppConfig.isGoogleSignInConfigured
-      ? SupabaseAuthRepository(
+    Provider<AuthRepository>((ref) {
+  final GoogleIdTokenSource? googleIdTokenSource =
+      ref.watch(googleIdTokenSourceProvider);
+  return googleIdTokenSource == null
+      ? const LocalAuthRepository()
+      : SupabaseAuthRepository(
           authClient: Supabase.instance.client.auth,
-          googleIdTokenSource: NativeGoogleIdTokenSource(
-            webClientId: AppConfig.googleWebClientId,
-          ),
-        )
-      : const LocalAuthRepository(),
+          googleIdTokenSource: googleIdTokenSource,
+        );
+});
+
+/// Plugin nativo de Google, compartido por el login (E7) y Calendar (E9):
+/// `GoogleSignIn.instance` debe inicializarse una sola vez. `null` si la app
+/// no tiene el login configurado.
+final Provider<GoogleIdTokenSource?> googleIdTokenSourceProvider =
+    Provider<GoogleIdTokenSource?>(
+  (ref) => AppConfig.isGoogleSignInConfigured
+      ? NativeGoogleIdTokenSource(webClientId: AppConfig.googleWebClientId)
+      : null,
 );
 
 /// Copia del perfil en el dispositivo (siempre existe).
