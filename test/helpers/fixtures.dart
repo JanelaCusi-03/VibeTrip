@@ -34,15 +34,18 @@ Place buildPlace({
     );
 
 UserProfile buildProfile({
+  String id = 'user-1',
   Map<String, double> preferences = const <String, double>{},
   bool hasTelemetryConsent = true,
+  DateTime? onboardingCompletedAt,
 }) {
   final TagVector vector = TagVector.fromTagWeights(preferences);
   return UserProfile(
-    id: 'user-1',
+    id: id,
     displayName: 'Ana',
     explicitVector: vector,
     currentVector: vector,
     hasTelemetryConsent: hasTelemetryConsent,
+    onboardingCompletedAt: onboardingCompletedAt,
   );
 }
