@@ -5,6 +5,7 @@ import '../../../core/domain/geo_distance.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/dependency_providers.dart';
 import '../../places/domain/entities/place.dart';
+import '../../places/domain/entities/search_area.dart';
 import '../../profile/domain/entities/user_profile.dart';
 import '../../profile/presentation/user_profile_controller.dart';
 import '../domain/entities/recommendation_context.dart';
@@ -55,6 +56,12 @@ class FeedContext {
 
   final RecommendationContext context;
   final LocationSourceKind locationSource;
+
+  /// Zona de candidatos: ubicación actual y radio de búsqueda del perfil.
+  SearchArea get searchArea => SearchArea(
+        center: context.userLocation ?? manualZoneLocation,
+        radiusInMeters: context.searchRadiusInMeters,
+      );
 }
 
 /// Contexto actual: perfil + reloj + GPS (o zona manual) + clima + filtro.
@@ -97,9 +104,21 @@ final FutureProvider<FeedContext> feedContextProvider =
   );
 });
 
-/// Lugares activos (con caché Offline-First).
-final FutureProvider<List<Place>> placesProvider = FutureProvider<List<Place>>(
-  (ref) => ref.watch(placeRepositoryProvider).getActivePlaces(),
+/// Lugares activos de la zona actual (con caché Offline-First).
+///
+/// Con miles de lugares en la base solo se piden los que están dentro del
+/// radio de búsqueda del usuario (máximo 500, RPC `places_nearby`).
+final FutureProvider<List<Place>> placesProvider =
+    FutureProvider.autoDispose<List<Place>>((ref) async {
+  final FeedContext feedContext = await ref.watch(feedContextProvider.future);
+  return ref
+      .watch(placeRepositoryProvider)
+      .getActivePlaces(area: feedContext.searchArea);
+});
+
+/// Un lugar por id, aunque esté fuera de la zona actual (enlaces directos).
+final placeByIdProvider = FutureProvider.autoDispose.family<Place?, String>(
+  (ref, placeId) => ref.watch(placeRepositoryProvider).getPlaceById(placeId),
 );
 
 /// Feed ordenado (RF-07).

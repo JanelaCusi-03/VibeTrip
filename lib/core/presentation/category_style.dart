@@ -16,6 +16,8 @@ abstract final class CategoryStyle {
     'park': Icons.park,
     'cocktail': Icons.local_bar,
     'music': Icons.music_note,
+    'store': Icons.storefront,
+    'palette': Icons.palette,
   };
 
   static IconData iconOf(PlaceCategory category) =>

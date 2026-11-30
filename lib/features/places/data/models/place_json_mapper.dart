@@ -4,6 +4,7 @@ import '../../../../core/domain/geo_distance.dart';
 import '../../../../core/domain/tag_vector.dart';
 import '../../domain/entities/place.dart';
 import '../../domain/entities/place_category.dart';
+import '../../domain/entities/place_source.dart';
 
 /// Traduce entre filas de `places` (JSON) y la entidad [Place].
 ///
@@ -41,6 +42,10 @@ abstract final class PlaceJsonMapper {
       imageUrls: json.readStringList('image_urls'),
       tagVector: TagVector.fromTagWeights(json.readWeightMap('tag_weights')),
       isActive: json.readOptional<bool>('is_active') ?? true,
+      source: PlaceSource.fromWireName(json.readOptional<String>('source')),
+      sourceId: json.readOptional<String>('source_id'),
+      district: json.readOptional<String>('district'),
+      needsReview: json.readOptional<bool>('needs_review') ?? false,
     );
   }
 
@@ -68,5 +73,9 @@ abstract final class PlaceJsonMapper {
         'image_urls': place.imageUrls,
         'tag_weights': place.tagVector.toTagWeights(),
         'is_active': place.isActive,
+        'source': place.source.wireName,
+        'source_id': place.sourceId,
+        'district': place.district,
+        'needs_review': place.needsReview,
       };
 }

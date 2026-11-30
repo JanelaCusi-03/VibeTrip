@@ -3,6 +3,7 @@ import '../../../../core/domain/geo_distance.dart';
 import '../../../../core/domain/tag_vector.dart';
 import '../../../../core/domain/tag_weight.dart';
 import 'place_category.dart';
+import 'place_source.dart';
 
 /// Lugar recomendable (tabla `places`). Inmutable; la identidad es [id].
 class Place {
@@ -23,6 +24,10 @@ class Place {
     this.ratingCount = 0,
     List<String> imageUrls = const <String>[],
     this.isActive = true,
+    this.source = PlaceSource.manual,
+    this.sourceId,
+    this.district,
+    this.needsReview = false,
   })  : bestTimeBuckets = Set<TimeBucket>.unmodifiable(bestTimeBuckets),
         companionFit = Set<CompanionType>.unmodifiable(companionFit),
         imageUrls = List<String>.unmodifiable(imageUrls) {
@@ -49,6 +54,25 @@ class Place {
   /// Vector `p` del lugar, componentes en [0, 1].
   final TagVector tagVector;
   final bool isActive;
+
+  /// De dónde vienen los datos (curado por el equipo u OpenStreetMap).
+  final PlaceSource source;
+
+  /// Id en la fuente; para OSM, `node/123`, `way/456` o `relation/789`.
+  final String? sourceId;
+
+  /// Distrito (Cusco, Wanchaq, San Sebastián, San Jerónimo, …).
+  final String? district;
+
+  /// `true` mientras precio y etiquetas sean los asignados por reglas.
+  final bool needsReview;
+
+  /// Página del lugar en la fuente (atribución y «Reportar un error»).
+  Uri? get sourceUrl => switch ((source, sourceId)) {
+        (PlaceSource.osm, final String id) =>
+          Uri.parse('https://www.openstreetmap.org/$id'),
+        _ => null,
+      };
 
   /// Las [count] etiquetas más fuertes del lugar, para chips en la UI.
   List<TagWeight> topTagWeights({int count = 3}) =>
