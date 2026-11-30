@@ -1,0 +1,98 @@
+# Entrega continua (E6): al crear una etiqueta vX.Y.Z se compila el APK de
+# release y se publica un GitHub Release con notas generadas a partir de los
+# commits.
+#
+#   git tag v0.3.0 && git push origin v0.3.0
+#
+# Secretos opcionales (Settings → Secrets and variables → Actions):
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD,
+#   ANDROID_KEY_ALIAS  → firma con la clave del equipo (si faltan, se firma
+#                        con la clave de depuración y el Release lo indica).
+#   SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, GOOGLE_WEB_CLIENT_ID
+#                      → si faltan, el APK funciona en modo local (seed).
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta existente a publicar (p. ej. v0.3.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: APK release y GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.6
+          cache: true
+
+      - name: Restaurar keystore del equipo
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.jks
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+
+      - run: flutter pub get
+
+      - name: Pruebas antes de publicar
+        run: flutter test
+
+      - name: Compilar APK release
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          flutter build apk --release \
+            --dart-define=SUPABASE_URL="$SUPABASE_URL" \
+            --dart-define=SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" \
+            --dart-define=GOOGLE_WEB_CLIENT_ID="$GOOGLE_WEB_CLIENT_ID"
+          mv build/app/outputs/flutter-apk/app-release.apk "vibetrip-$TAG.apk"
+
+      - name: Nota sobre la firma
+        run: |
+          if [ "$HAS_KEYSTORE" = "true" ]; then
+            echo "APK firmado con la clave del equipo." > release-notes.md
+          else
+            echo "⚠️ APK firmado con la clave de depuración (faltan los secretos ANDROID_KEYSTORE_*). Sirve para instalar y probar, no para publicar en Play Store." > release-notes.md
+          fi
+
+      - name: Publicar GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          files: vibetrip-${{ env.TAG }}.apk
+          body_path: release-notes.md
+          generate_release_notes: true
