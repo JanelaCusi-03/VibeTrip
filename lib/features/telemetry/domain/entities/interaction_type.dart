@@ -24,7 +24,11 @@ enum InteractionType {
   share('share', CaptureChannel.implicit, 0.80),
   favoriteAdd('favorite_add', CaptureChannel.explicit, 1.0),
   favoriteRemove('favorite_remove', CaptureChannel.explicit, -0.50),
-  discard('discard', CaptureChannel.explicit, -1.0);
+  discard('discard', CaptureChannel.explicit, -1.0),
+
+  /// Agendar una visita en el calendario (E9): intención muy fuerte, al
+  /// nivel de «Cómo llegar».
+  calendarAdd('calendar_add', CaptureChannel.explicit, 0.90);
 
   const InteractionType(this.wireName, this.channel, this.baseSignalWeight);
 
