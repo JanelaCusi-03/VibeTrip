@@ -112,6 +112,35 @@ class UserProfile {
         discardedPlaceIds: discardedPlaceIds ?? this.discardedPlaceIds,
       );
 
+  /// Perfil de invitado que pasa a pertenecer a una cuenta (E7): conserva
+  /// gustos, favoritos e historial y cambia la identidad. El nombre se recorta
+  /// a 60 caracteres (CHECK de `users.display_name`).
+  UserProfile adoptedBy({
+    required String accountId,
+    required String displayName,
+  }) {
+    final String trimmedName = displayName.trim();
+    return UserProfile(
+      id: accountId,
+      displayName: trimmedName.isEmpty
+          ? this.displayName
+          : trimmedName.substring(0, trimmedName.length.clamp(0, 60)),
+      explicitVector: explicitVector,
+      currentVector: currentVector,
+      defaultBudgetLevel: defaultBudgetLevel,
+      defaultCompanion: defaultCompanion,
+      searchRadiusInMeters: searchRadiusInMeters,
+      hasTelemetryConsent: hasTelemetryConsent,
+      onboardingCompletedAt: onboardingCompletedAt,
+      selectedVibes: selectedVibes,
+      interactionCount: interactionCount,
+      version: version + 1,
+      lastDecayAppliedAt: lastDecayAppliedAt,
+      favoritePlaceIds: favoritePlaceIds,
+      discardedPlaceIds: discardedPlaceIds,
+    );
+  }
+
   /// Reinicia los gustos (RF-17) conservando preferencias de cuenta.
   UserProfile resetPreferences() => UserProfile(
         id: id,
