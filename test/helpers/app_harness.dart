@@ -8,6 +8,7 @@ import 'package:vibetrip/core/domain/geo_distance.dart';
 import 'package:vibetrip/core/providers/core_providers.dart';
 import 'package:vibetrip/core/providers/dependency_providers.dart';
 import 'package:vibetrip/features/places/domain/entities/place.dart';
+import 'package:vibetrip/features/places/domain/entities/search_area.dart';
 import 'package:vibetrip/features/places/domain/repositories/place_repository.dart';
 import 'package:vibetrip/features/recommendation/domain/services/recommendation_context_builder.dart';
 
@@ -19,7 +20,10 @@ class FakePlaceRepository implements PlaceRepository {
   final List<Place> places;
 
   @override
-  Future<List<Place>> getActivePlaces({bool forceRefresh = false}) async =>
+  Future<List<Place>> getActivePlaces({
+    bool forceRefresh = false,
+    SearchArea? area,
+  }) async =>
       places;
 
   @override
