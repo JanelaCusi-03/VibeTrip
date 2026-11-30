@@ -108,7 +108,7 @@ Reglas de robustez:
 - El cronómetro corre solo con ≥ 50 % de la tarjeta visible y la app en primer plano.
 - Tope de ±1.5 por (usuario, lugar, sesión).
 - Olvido temporal con vida media de 30 días: `w_ef = w · 2^(−Δt/30)`.
-- Cola local en SQLite y envío por lotes con `event_id` (UUID v4) como **clave de idempotencia**.
+- Cola local en `shared_preferences` ([ADR-01](./docs/entregable-2/ENTREGABLE_2.md)) y envío por lotes con `event_id` (UUID v4) como **clave de idempotencia**.
 - Sin `telemetry_consent = true` solo se procesan eventos explícitos.
 
 ### 3. Captura contextual en tiempo real
@@ -361,11 +361,17 @@ El pipeline de CI **falla si la cobertura baja de 90 %**.
 ## Control de versiones y CI/CD
 
 - **Flujo:** GitHub Flow. `main` protegida (PR obligatorio, 1 aprobación y CI verde).
-- **Ramas:** `feat/`, `fix/`, `docs/`.
+- **Ramas:** `feat/`, `fix/`, `docs/`, `chore/`.
 - **Commits:** [Conventional Commits](https://www.conventionalcommits.org/es/), por ejemplo `feat(onboarding): add swipe deck`.
-- **CI/CD:** GitHub Actions ejecuta formato, análisis estático, pruebas con *quality gate* de cobertura y *build* del APK como artefacto.
 
-El workflow está en [`.github/workflows/ci.yml`](./.github/workflows/ci.yml).
+| Workflow | Cuándo | Qué hace |
+|---|---|---|
+| [`ci.yml`](./.github/workflows/ci.yml) | Cada PR y cada push a `main` | Formato, análisis, pruebas con *quality gate* ≥ 90 %, migraciones y seeds en un Supabase local, prueba de integración en un emulador Android y APK debug |
+| [`release.yml`](./.github/workflows/release.yml) | Al crear una etiqueta `vX.Y.Z` | Pruebas, APK release firmado y GitHub Release con notas automáticas |
+| [`import-places.yml`](./.github/workflows/import-places.yml) | Día 1 de cada mes | Reimporta lugares de OpenStreetMap y abre un PR |
+| [`dependabot.yml`](./.github/dependabot.yml) | Cada lunes | PR con dependencias actualizadas (pub y Actions) |
+
+Detalle en el [Entregable 6](./docs/entregable-6/ENTREGABLE_6.md).
 
 ## Criterio de optimización
 
@@ -400,6 +406,7 @@ La optimización es reactiva y basada en datos:
 | 3 | Capa de dominio, datos y modelos en Dart | ✅ Completado ([docs](./docs/entregable-3/ENTREGABLE_3.md)) |
 | 4 | Motor de recomendación y telemetría | ✅ Completado ([docs](./docs/entregable-4/ENTREGABLE_4.md)) |
 | 5 | UI/UX, geolocalización y pruebas (QA) | ✅ Completado ([docs](./docs/entregable-5/ENTREGABLE_5.md)) |
+| 6 | Integración y entrega continua (CI/CD v2) | ✅ Completado ([docs](./docs/entregable-6/ENTREGABLE_6.md)) |
 | 8 | Carga masiva de lugares desde OpenStreetMap | ✅ Completado ([docs](./docs/entregable-8/ENTREGABLE_8.md)) |
 
 El plan de los Entregables 6 a 9 está en [`docs/plan-mejoras/PLAN_MEJORAS.md`](./docs/plan-mejoras/PLAN_MEJORAS.md).
