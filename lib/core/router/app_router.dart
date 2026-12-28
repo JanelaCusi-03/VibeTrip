@@ -22,7 +22,17 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.map,
-        builder: (context, state) => const MapScreen(),
+        builder: (context, state) => MapScreen(
+          destinationLat:
+              double.tryParse(state.uri.queryParameters['lat'] ?? ''),
+          destinationLon:
+              double.tryParse(state.uri.queryParameters['lon'] ?? ''),
+          originLat:
+              double.tryParse(state.uri.queryParameters['fromLat'] ?? ''),
+          originLon:
+              double.tryParse(state.uri.queryParameters['fromLon'] ?? ''),
+          destinationName: state.uri.queryParameters['name'],
+        ),
       ),
       GoRoute(
         path: AppRoutes.profile,

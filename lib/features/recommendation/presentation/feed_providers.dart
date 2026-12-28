@@ -1,3 +1,5 @@
+import '../../../core/domain/tag_vector.dart';
+import '../../places/domain/entities/place_category.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/domain/context_types.dart';
@@ -99,7 +101,17 @@ final FutureProvider<FeedContext> feedContextProvider =
 
 /// Lugares activos (con caché Offline-First).
 final FutureProvider<List<Place>> placesProvider = FutureProvider<List<Place>>(
-  (ref) => ref.watch(placeRepositoryProvider).getActivePlaces(),
+  (ref) async {
+    final places = await ref.watch(placeRepositoryProvider).getActivePlaces();
+    final now = ref.watch(clockProvider)();
+    final events = _cuscoEvents(now);
+    return <Place>[
+      ...places,
+      ...events.where(
+        (event) => !places.any((place) => place.id == event.id),
+      )
+    ];
+  },
 );
 
 /// Feed ordenado (RF-07).
@@ -125,3 +137,74 @@ final FutureProvider<List<RecommendationResult>> feedProvider =
         context: feedContext.context,
       );
 });
+
+// Agenda local con fechas publicadas. Las coordenadas señalan el recinto.
+List<Place> _cuscoEvents(DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final entries = <({
+    String id,
+    String name,
+    String dates,
+    String venue,
+    DateTime end,
+    double lat,
+    double lon,
+    String source,
+    Map<String, double> tags
+  })>[
+    (
+      id: '3ec63b2a-6001-4a22-8a32-000000000001',
+      name: 'Los Príncipes Espirituales',
+      dates: 'Exposición de Pablo Amaringo · 4 dic 2026 al 29 ene 2027',
+      venue: 'Museo del Qorikancha, Cusco',
+      end: DateTime(2027, 1, 29),
+      lat: -13.5200,
+      lon: -71.9753,
+      source: 'https://www.agendacusco.com/agenda-cultural/',
+      tags: {
+        'arte': 1,
+        'cultural': 1,
+        'museo': 0.9,
+        'mistico': 0.8,
+        'eventos': 1
+      },
+    ),
+    (
+      id: '3ec63b2a-6001-4a22-8a32-000000000002',
+      name: 'Cusco recibe al Niño Dios',
+      dates: 'Exposición de nacimientos · 4 dic 2026 al 2 feb 2027',
+      venue: 'Salón Loreto del Templo de la Compañía de Jesús, Cusco',
+      end: DateTime(2027, 2, 2),
+      lat: -13.5163,
+      lon: -71.9789,
+      source: 'https://www.agendacusco.com/agenda-cultural/',
+      tags: {'arte': 1, 'cultural': 1, 'tradicion_local': 1, 'eventos': 1},
+    ),
+    (
+      id: '3ec63b2a-6001-4a22-8a32-000000000003',
+      name: 'De la cámara oscura al píxel 200 de fotografía',
+      dates: 'Inauguración · 4 ene 2027, 11:30 a. m.',
+      venue: 'Plazoleta de las Nazarenias, Cusco',
+      end: DateTime(2027, 1, 4),
+      lat: -13.5115,
+      lon: -71.9748,
+      source: 'https://web.cusco.gob.pe/',
+      tags: {'fotografico': 1, 'arte': 1, 'cultural': 1, 'eventos': 1},
+    ),
+  ];
+  return [
+    for (final e in entries)
+      if (!today.isAfter(e.end) && !today.isBefore(DateTime(2026, 12, 4)))
+        Place(
+          id: e.id,
+          name: e.name,
+          category: PlaceCategoryCatalog.bySlug('turismo_cultura'),
+          location: GeoPoint(latitude: e.lat, longitude: e.lon),
+          priceLevel: 1,
+          address: e.venue,
+          description:
+              '${e.dates}\nFuente: ${e.source}\nConsulta horarios y disponibilidad con el organizador.',
+          tagVector: TagVector.fromTagWeights(e.tags),
+        ),
+  ];
+}

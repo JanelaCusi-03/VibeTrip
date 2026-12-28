@@ -1,9 +1,11 @@
+import 'add_to_calendar.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart';
+import '../../../core/domain/geo_distance.dart';
+import '../../../core/router/app_routes.dart';
 
 import '../../../core/domain/context_types.dart';
 import '../../../core/domain/tag_weight.dart';
@@ -11,7 +13,7 @@ import '../../../core/presentation/category_style.dart';
 import '../../profile/domain/entities/user_profile.dart';
 import '../../profile/presentation/user_profile_controller.dart';
 import '../../recommendation/domain/entities/recommendation_result.dart';
-import '../../recommendation/presentation/feed_providers.dart';
+import 'package:vibetrip/features/recommendation/presentation/feed_providers.dart';
 import '../../telemetry/domain/entities/interaction_type.dart';
 import '../../telemetry/presentation/user_behavior_tracker.dart';
 import '../domain/entities/place.dart';
@@ -60,19 +62,17 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
         type: InteractionType.directionsClick,
       ),
     );
-    final Uri directionsUri = Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1',
-      'destination': '${place.location.latitude},${place.location.longitude}',
-    });
-    final bool isLaunched = await launchUrl(
-      directionsUri,
-      mode: LaunchMode.externalApplication,
-    );
-    if (!isLaunched && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No se pudo abrir la app de mapas.')),
-      );
-    }
+    if (!mounted) return;
+    final GeoPoint origin =
+        ref.read(feedContextProvider).value?.context.userLocation ??
+            manualZoneLocation;
+    context.push(Uri(path: AppRoutes.map, queryParameters: <String, String>{
+      'lat': '${place.location.latitude}',
+      'lon': '${place.location.longitude}',
+      'name': place.name,
+      'fromLat': '${origin.latitude}',
+      'fromLon': '${origin.longitude}',
+    }).toString());
   }
 
   Future<void> _discard(Place place) async {
@@ -252,6 +252,12 @@ class _PlaceDetailView extends StatelessWidget {
             onPressed: onDirections,
             icon: const Icon(Icons.directions),
             label: const Text('Cómo llegar'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => unawaited(addPlaceToCalendar(context, place)),
+            icon: const Icon(Icons.event),
+            label: const Text('Agregar recordatorio'),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
