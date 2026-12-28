@@ -21,7 +21,7 @@ concurrency:
 env:
   # Versión fija: builds reproducibles (Flutter 3.50 depreca
   # package:flutter/material.dart y rompe el análisis estático).
-  FLUTTER_VERSION: 3.47.6
+  FLUTTER_VERSION: 3.47.5
 
 jobs:
   calidad:

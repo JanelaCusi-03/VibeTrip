@@ -1,3 +1,4 @@
+import '../../places/domain/entities/search_area.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -61,6 +62,11 @@ class FeedContext {
 
   final RecommendationContext context;
   final LocationSourceKind locationSource;
+
+  SearchArea get searchArea => SearchArea(
+        center: context.userLocation ?? manualZoneLocation,
+        radiusInMeters: context.searchRadiusInMeters,
+      );
 }
 
 /// Contexto actual: perfil + reloj + GPS (o zona manual) + clima + filtro.
@@ -107,7 +113,8 @@ final FutureProvider<FeedContext> feedContextProvider =
 final FutureProvider<List<Place>> placesProvider = FutureProvider<List<Place>>(
   (ref) async {
     final feedContext = await ref.watch(feedContextProvider.future);
-    final places = await ref.watch(placeRepositoryProvider)
+    final places = await ref
+        .watch(placeRepositoryProvider)
         .getActivePlaces(area: feedContext.searchArea);
     final now = ref.watch(clockProvider)();
     final timer = Timer(const Duration(hours: 6), () => ref.invalidateSelf());
