@@ -1,0 +1,20 @@
+# Actualizaciones automáticas de dependencias (E6). Dependabot abre un PR por
+# semana con las versiones nuevas; el CI las valida antes del merge.
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "ci(deps)"
