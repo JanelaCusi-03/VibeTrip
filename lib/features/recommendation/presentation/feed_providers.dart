@@ -116,7 +116,7 @@ final FutureProvider<List<Place>> placesProvider = FutureProvider<List<Place>>(
       ...places,
       ...events.where(
         (event) => !places.any((place) => place.id == event.id),
-      )
+      ),
     ];
   },
 );
@@ -178,7 +178,7 @@ List<Place> _cuscoEvents(DateTime now) {
         'cultural': 1,
         'museo': 0.9,
         'mistico': 0.8,
-        'eventos': 1
+        'eventos': 1,
       },
     ),
     (
@@ -275,8 +275,9 @@ Future<List<Place>> _fetchCuscoEvents(DateTime now) async {
       final venue = RegExp(r'<span>Lugar</span>([\s\S]*?)</div>')
           .firstMatch(body)
           ?.group(1);
-      if (link == null || title == null || dateText == null || venue == null)
+      if (link == null || title == null || dateText == null || venue == null) {
         continue;
+      }
       final dates = datePattern.allMatches(plain(dateText)).toList();
       if (dates.isEmpty) continue;
       final last = dates.last;
@@ -291,17 +292,20 @@ Future<List<Place>> _fetchCuscoEvents(DateTime now) async {
         if (placeName.toLowerCase().contains(entry.key)) location = entry.value;
       }
       if (location == null) continue;
-      results.add(Place(
-        id: const Uuid().v5(Namespace.url.value, link),
-        name: plain(title),
-        category: PlaceCategoryCatalog.bySlug('turismo_cultura'),
-        location: location,
-        priceLevel: 1,
-        address: placeName,
-        description: '${plain(dateText)}\nFuente: $link',
-        tagVector: TagVector.fromTagWeights(
-            {'cultural': 1, 'arte': 0.8, 'eventos': 1}),
-      ));
+      results.add(
+        Place(
+          id: const Uuid().v5(Namespace.url.value, link),
+          name: plain(title),
+          category: PlaceCategoryCatalog.bySlug('turismo_cultura'),
+          location: location,
+          priceLevel: 1,
+          address: placeName,
+          description: '${plain(dateText)}\nFuente: $link',
+          tagVector: TagVector.fromTagWeights(
+            {'cultural': 1, 'arte': 0.8, 'eventos': 1},
+          ),
+        ),
+      );
     }
     return results;
   } catch (_) {

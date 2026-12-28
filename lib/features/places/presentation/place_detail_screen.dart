@@ -62,11 +62,16 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       ),
     );
     if (!mounted) return;
-    context.push(Uri(path: AppRoutes.map, queryParameters: <String, String>{
-      'lat': '${place.location.latitude}',
-      'lon': '${place.location.longitude}',
-      'name': place.name,
-    }).toString());
+    context.push(
+      Uri(
+        path: AppRoutes.map,
+        queryParameters: <String, String>{
+          'lat': '${place.location.latitude}',
+          'lon': '${place.location.longitude}',
+          'name': place.name,
+        },
+      ).toString(),
+    );
   }
 
   Future<void> _discard(Place place) async {

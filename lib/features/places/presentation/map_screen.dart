@@ -20,13 +20,14 @@ import '../domain/entities/place_category.dart';
 
 /// Mapa interactivo con pines personalizados por categoría (RF-13).
 class MapScreen extends ConsumerStatefulWidget {
-  const MapScreen(
-      {super.key,
-      this.destinationLat,
-      this.destinationLon,
-      this.originLat,
-      this.originLon,
-      this.destinationName});
+  const MapScreen({
+    super.key,
+    this.destinationLat,
+    this.destinationLon,
+    this.originLat,
+    this.originLon,
+    this.destinationName,
+  });
 
   final double? destinationLat, destinationLon, originLat, originLon;
   final String? destinationName;
@@ -64,34 +65,43 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Future<void> _startLocation() async {
     try {
       if (!await _locationAllowed()) {
-        if (mounted)
-          setState(() => _locationMessage =
-              'Activa la ubicación y permite el acceso al GPS.');
+        if (mounted) {
+          setState(
+            () => _locationMessage =
+                'Activa la ubicación y permite el acceso al GPS.',
+          );
+        }
         return;
       }
       if (!mounted) return;
       _subscription = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high, distanceFilter: 5),
-      ).listen((position) {
-        if (!mounted) return;
-        final point = LatLng(position.latitude, position.longitude);
-        final first = _position == null;
-        setState(() {
-          _position = point;
-          _locationMessage = position.isMocked
-              ? 'El dispositivo reporta una ubicación simulada.'
-              : null;
-        });
-        if (first) {
-          try {
-            _map.move(point, 16);
-          } catch (_) {}
-        }
-      }, onError: (Object error) {
-        if (mounted)
-          setState(() => _locationMessage = 'No se pudo leer el GPS.');
-      });
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 5,
+        ),
+      ).listen(
+        (position) {
+          if (!mounted) return;
+          final point = LatLng(position.latitude, position.longitude);
+          final first = _position == null;
+          setState(() {
+            _position = point;
+            _locationMessage = position.isMocked
+                ? 'El dispositivo reporta una ubicación simulada.'
+                : null;
+          });
+          if (first) {
+            try {
+              _map.move(point, 16);
+            } catch (_) {}
+          }
+        },
+        onError: (Object error) {
+          if (mounted) {
+            setState(() => _locationMessage = 'No se pudo leer el GPS.');
+          }
+        },
+      );
     } catch (_) {
       if (mounted) setState(() => _locationMessage = 'No se pudo leer el GPS.');
     }
@@ -175,29 +185,33 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           ),
           const Positioned(left: 8, right: 8, top: 8, child: _CategoryLegend()),
           Positioned(
-              right: 16,
-              bottom: 48,
-              child: FloatingActionButton.small(
-                heroTag: 'map-location',
-                onPressed: () {
-                  if (_position != null) {
-                    _map.move(_position!, 16);
-                  } else {
-                    _subscription?.cancel();
-                    _startLocation();
-                  }
-                },
-                child: const Icon(Icons.my_location),
-              )),
+            right: 16,
+            bottom: 48,
+            child: FloatingActionButton.small(
+              heroTag: 'map-location',
+              onPressed: () {
+                if (_position != null) {
+                  _map.move(_position!, 16);
+                } else {
+                  _subscription?.cancel();
+                  _startLocation();
+                }
+              },
+              child: const Icon(Icons.my_location),
+            ),
+          ),
           if (_locationMessage != null)
             Positioned(
-                left: 8,
-                right: 64,
-                bottom: 48,
-                child: Material(
-                    child: Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Text(_locationMessage!)))),
+              left: 8,
+              right: 64,
+              bottom: 48,
+              child: Material(
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(_locationMessage!),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -352,54 +366,72 @@ class _DirectionsMapState extends State<_DirectionsMap> {
   Future<void> _start() async {
     try {
       if (!await _locationAllowed()) {
-        if (mounted)
+        if (mounted) {
           setState(
-              () => status = 'Activa la ubicación y permite el acceso al GPS.');
+            () => status = 'Activa la ubicación y permite el acceso al GPS.',
+          );
+        }
         return;
       }
       if (!mounted) return;
       subscription = Geolocator.getPositionStream(
         locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.high, distanceFilter: 30),
-      ).listen((position) {
-        if (!mounted) return;
-        final current = LatLng(position.latitude, position.longitude);
-        setState(() => origin = current);
-        if (navigating) {
-          navigationMap.move(current, 17);
-          while (stepIndex < steps.length &&
-              _distanceToStep(current, steps[stepIndex]) < 30) {
-            stepIndex++;
-          }
-          if (Geolocator.distanceBetween(current.latitude, current.longitude,
-                  widget.destination.latitude, widget.destination.longitude) <
-              25) {
-            setState(() {
-              navigating = false;
-              status = 'Has llegado al destino.';
-            });
-            return;
-          }
-          final nearRoute = points.any((p) =>
-              Geolocator.distanceBetween(current.latitude, current.longitude,
-                  p.latitude, p.longitude) <
-              80);
-          if (!nearRoute &&
-              (routeOrigin == null ||
+          accuracy: LocationAccuracy.high,
+          distanceFilter: 30,
+        ),
+      ).listen(
+        (position) {
+          if (!mounted) return;
+          final current = LatLng(position.latitude, position.longitude);
+          setState(() => origin = current);
+          if (navigating) {
+            navigationMap.move(current, 17);
+            while (stepIndex < steps.length &&
+                _distanceToStep(current, steps[stepIndex]) < 30) {
+              stepIndex++;
+            }
+            if (Geolocator.distanceBetween(
+                  current.latitude,
+                  current.longitude,
+                  widget.destination.latitude,
+                  widget.destination.longitude,
+                ) <
+                25) {
+              setState(() {
+                navigating = false;
+                status = 'Has llegado al destino.';
+              });
+              return;
+            }
+            final nearRoute = points.any(
+              (p) =>
                   Geolocator.distanceBetween(
+                    current.latitude,
+                    current.longitude,
+                    p.latitude,
+                    p.longitude,
+                  ) <
+                  80,
+            );
+            if (!nearRoute &&
+                (routeOrigin == null ||
+                    Geolocator.distanceBetween(
                           current.latitude,
                           current.longitude,
                           routeOrigin!.latitude,
-                          routeOrigin!.longitude) >
-                      60)) {
+                          routeOrigin!.longitude,
+                        ) >
+                        60)) {
+              _loadRoute();
+            }
+          } else if (routeOrigin == null) {
             _loadRoute();
           }
-        } else if (routeOrigin == null) {
-          _loadRoute();
-        }
-      }, onError: (Object error) {
-        if (mounted) setState(() => status = 'No se pudo leer el GPS.');
-      });
+        },
+        onError: (Object error) {
+          if (mounted) setState(() => status = 'No se pudo leer el GPS.');
+        },
+      );
     } catch (_) {
       if (mounted) setState(() => status = 'No se pudo leer el GPS.');
     }
@@ -420,11 +452,13 @@ class _DirectionsMapState extends State<_DirectionsMap> {
       final uri =
           Uri.parse('https://routing.openstreetmap.de/$host/route/v1/driving/'
                   '${a.longitude},${a.latitude};${b.longitude},${b.latitude}')
-              .replace(queryParameters: {
-        'overview': 'full',
-        'geometries': 'geojson',
-        'steps': 'true',
-      });
+              .replace(
+        queryParameters: {
+          'overview': 'full',
+          'geometries': 'geojson',
+          'steps': 'true',
+        },
+      );
       final response = await http.get(uri).timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) throw StateError('Ruta no disponible');
       final data = jsonDecode(response.body) as Map<String, dynamic>;
@@ -450,16 +484,22 @@ class _DirectionsMapState extends State<_DirectionsMap> {
             '${((route['duration'] as num) / 60).ceil()} min aprox.';
       });
     } catch (_) {
-      if (mounted && id == request)
-        setState(() =>
-            status = 'Ruta no disponible. Revisa tu conexión y reintenta.');
+      if (mounted && id == request) {
+        setState(
+          () => status = 'Ruta no disponible. Revisa tu conexión y reintenta.',
+        );
+      }
     }
   }
 
   double _distanceToStep(LatLng current, Map<String, dynamic> step) {
     final location = (step['maneuver'] as Map)['location'] as List;
-    return Geolocator.distanceBetween(current.latitude, current.longitude,
-        (location[1] as num).toDouble(), (location[0] as num).toDouble());
+    return Geolocator.distanceBetween(
+      current.latitude,
+      current.longitude,
+      (location[1] as num).toDouble(),
+      (location[0] as num).toDouble(),
+    );
   }
 
   String _instruction(Map<String, dynamic> step) {
@@ -500,88 +540,114 @@ class _DirectionsMapState extends State<_DirectionsMap> {
     final start = origin;
     return Scaffold(
       appBar: AppBar(title: Text(widget.name)),
-      body: Column(children: [
-        Expanded(
+      body: Column(
+        children: [
+          Expanded(
             child: FlutterMap(
-          key: ValueKey(start == null ? 'waiting' : 'located'),
-          mapController: navigationMap,
-          options: MapOptions(
-            initialCenter: widget.destination,
-            initialZoom: 15,
-            initialCameraFit: start == null
-                ? null
-                : CameraFit.bounds(
-                    bounds:
-                        LatLngBounds.fromPoints([start, widget.destination]),
-                    padding: const EdgeInsets.all(48),
-                    maxZoom: 16,
-                  ),
-          ),
-          children: [
-            TileLayer(
-                urlTemplate: MapScreen.tileUrlTemplate,
-                userAgentPackageName: MapScreen.userAgentPackageName),
-            if (points.isNotEmpty)
-              PolylineLayer(polylines: [
-                Polyline(points: points, strokeWidth: 7, color: Colors.blue),
-              ]),
-            MarkerLayer(markers: [
-              if (start != null)
-                Marker(point: start, child: const _UserLocationDot()),
-              Marker(
-                  point: widget.destination,
-                  child: const Icon(Icons.location_on,
-                      color: Colors.red, size: 38)),
-            ]),
-            const RichAttributionWidget(attributions: [
-              TextSourceAttribution('OpenStreetMap contributors')
-            ]),
-          ],
-        )),
-        SafeArea(
-            child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(
-                    value: false,
-                    icon: Icon(Icons.directions_walk),
-                    label: Text('A pie')),
-                ButtonSegment(
-                    value: true,
-                    icon: Icon(Icons.directions_car),
-                    label: Text('Auto')),
-              ],
-              selected: {driving},
-              onSelectionChanged: (value) {
-                setState(() => driving = value.first);
-                _loadRoute();
-              },
-            ),
-            Text('Desde tu GPS hasta ${widget.name}'),
-            Text(status),
-            if (navigating && start != null && stepIndex < steps.length)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  '${_distanceToStep(start, steps[stepIndex]).round()} m · ${_instruction(steps[stepIndex])}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+              key: ValueKey(start == null ? 'waiting' : 'located'),
+              mapController: navigationMap,
+              options: MapOptions(
+                initialCenter: widget.destination,
+                initialZoom: 15,
+                initialCameraFit: start == null
+                    ? null
+                    : CameraFit.bounds(
+                        bounds: LatLngBounds.fromPoints(
+                          [start, widget.destination],
+                        ),
+                        padding: const EdgeInsets.all(48),
+                        maxZoom: 16,
+                      ),
               ),
-            TextButton(
-                onPressed: () {
-                  if (origin != null) {
-                    _loadRoute();
-                  } else {
-                    subscription?.cancel();
-                    _start();
-                  }
-                },
-                child: const Text('Actualizar')),
-          ]),
-        )),
-      ]),
+              children: [
+                TileLayer(
+                  urlTemplate: MapScreen.tileUrlTemplate,
+                  userAgentPackageName: MapScreen.userAgentPackageName,
+                ),
+                if (points.isNotEmpty)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: points,
+                        strokeWidth: 7,
+                        color: Colors.blue,
+                      ),
+                    ],
+                  ),
+                MarkerLayer(
+                  markers: [
+                    if (start != null)
+                      Marker(point: start, child: const _UserLocationDot()),
+                    Marker(
+                      point: widget.destination,
+                      child: const Icon(
+                        Icons.location_on,
+                        color: Colors.red,
+                        size: 38,
+                      ),
+                    ),
+                  ],
+                ),
+                const RichAttributionWidget(
+                  attributions: [
+                    TextSourceAttribution('OpenStreetMap contributors'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(
+                        value: false,
+                        icon: Icon(Icons.directions_walk),
+                        label: Text('A pie'),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: Icon(Icons.directions_car),
+                        label: Text('Auto'),
+                      ),
+                    ],
+                    selected: {driving},
+                    onSelectionChanged: (value) {
+                      setState(() => driving = value.first);
+                      _loadRoute();
+                    },
+                  ),
+                  Text('Desde tu GPS hasta ${widget.name}'),
+                  Text(status),
+                  if (navigating && start != null && stepIndex < steps.length)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        '${_distanceToStep(start, steps[stepIndex]).round()} m · ${_instruction(steps[stepIndex])}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: () {
+                      if (origin != null) {
+                        _loadRoute();
+                      } else {
+                        subscription?.cancel();
+                        _start();
+                      }
+                    },
+                    child: const Text('Actualizar'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
