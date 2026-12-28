@@ -49,3 +49,5 @@ flutter:
   assets:
     # Datos semilla del modo local (Entregable 3).
     - assets/seed/places.json
+    # Lugares importados de OpenStreetMap (Entregable 8, licencia ODbL).
+    - assets/seed/places_osm.json

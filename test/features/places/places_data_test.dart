@@ -176,6 +176,11 @@ void main() {
       verify(() => decoratedRepository.getActivePlaces(forceRefresh: true))
           .called(1);
       expect(await repository.getPlaceById('place-1'), isNotNull);
+      verifyNever(() => decoratedRepository.getPlaceById('place-1'));
+
+      // Fuera de memoria (p. ej. un enlace directo) se consulta al decorado.
+      when(() => decoratedRepository.getPlaceById('otro'))
+          .thenAnswer((_) async => null);
       expect(await repository.getPlaceById('otro'), isNull);
     });
 

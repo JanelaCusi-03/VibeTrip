@@ -39,6 +39,8 @@ final Provider<PlaceRepository> placeRepositoryProvider =
       ? SupabasePlaceDataSource(Supabase.instance.client)
       : SeedPlaceDataSource(
           () => rootBundle.loadString(SeedPlaceDataSource.assetPath),
+          loadImportedJson: () =>
+              rootBundle.loadString(SeedPlaceDataSource.importedAssetPath),
         );
   return CachedPlaceRepository(
     decoratedRepository: RemotePlaceRepository(remoteDataSource),

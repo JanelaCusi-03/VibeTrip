@@ -74,6 +74,21 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
     );
   }
 
+  /// Página del lugar en OpenStreetMap, donde cualquiera puede corregirlo.
+  Future<void> _openSource(Place place) async {
+    final Uri? sourceUrl = place.sourceUrl;
+    if (sourceUrl == null) return;
+    final bool isLaunched = await launchUrl(
+      sourceUrl,
+      mode: LaunchMode.externalApplication,
+    );
+    if (!isLaunched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo abrir el navegador.')),
+      );
+    }
+  }
+
   Future<void> _discard(Place place) async {
     await _profileController.recordInteraction(
       place: place,
@@ -102,10 +117,17 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
         body: const Center(child: Text('No se pudo cargar el lugar.')),
       ),
       data: (loadedPlaces) {
+        // Un enlace directo puede abrir un lugar fuera de la zona actual.
         final Place? place = loadedPlaces
-            .where((candidate) => candidate.id == widget.placeId)
-            .firstOrNull;
+                .where((candidate) => candidate.id == widget.placeId)
+                .firstOrNull ??
+            ref.watch(placeByIdProvider(widget.placeId)).value;
         if (place == null) {
+          if (ref.watch(placeByIdProvider(widget.placeId)).isLoading) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
           return Scaffold(
             appBar: AppBar(),
             body:
@@ -134,6 +156,7 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
                 unawaited(_profileController.toggleFavorite(place)),
             onDirections: () => _openDirections(place),
             onDiscard: () => _discard(place),
+            onOpenSource: () => _openSource(place),
           ),
         );
       },
@@ -149,6 +172,7 @@ class _PlaceDetailView extends StatelessWidget {
     required this.onFavoriteToggled,
     required this.onDirections,
     required this.onDiscard,
+    required this.onOpenSource,
   });
 
   final Place place;
@@ -157,6 +181,7 @@ class _PlaceDetailView extends StatelessWidget {
   final VoidCallback onFavoriteToggled;
   final VoidCallback onDirections;
   final VoidCallback onDiscard;
+  final VoidCallback onOpenSource;
 
   static const Map<String, String> _factorLabels = <String, String>{
     'affinity': 'Afinidad con tus gustos',
@@ -236,6 +261,9 @@ class _PlaceDetailView extends StatelessWidget {
           if (place.address != null) ...<Widget>[
             const SizedBox(height: 8),
             Text(place.address!, style: theme.textTheme.bodySmall),
+          ] else if (place.district != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(place.district!, style: theme.textTheme.bodySmall),
           ],
           const SizedBox(height: 12),
           Wrap(
@@ -264,6 +292,25 @@ class _PlaceDetailView extends StatelessWidget {
             icon: const Icon(Icons.thumb_down_alt_outlined),
             label: const Text('No me interesa'),
           ),
+          if (place.sourceUrl != null) ...<Widget>[
+            const SizedBox(height: 24),
+            const Divider(),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'Datos: ${place.source.attribution}',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: onOpenSource,
+                  icon: const Icon(Icons.edit_location_alt_outlined),
+                  label: const Text('Reportar un error'),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );
