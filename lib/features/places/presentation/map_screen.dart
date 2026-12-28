@@ -331,6 +331,11 @@ class _DirectionsMap extends StatefulWidget {
 }
 
 class _DirectionsMapState extends State<_DirectionsMap> {
+  final MapController navigationMap = MapController();
+  bool navigating = false;
+  List<Map<String, dynamic>> steps = [];
+  int stepIndex = 0;
+  LatLng? routeOrigin;
   LatLng? origin;
   List<LatLng> points = [];
   bool driving = false;
@@ -358,8 +363,40 @@ class _DirectionsMapState extends State<_DirectionsMap> {
             accuracy: LocationAccuracy.high, distanceFilter: 30),
       ).listen((position) {
         if (!mounted) return;
-        origin = LatLng(position.latitude, position.longitude);
-        _loadRoute();
+        final current = LatLng(position.latitude, position.longitude);
+        setState(() => origin = current);
+        if (navigating) {
+          navigationMap.move(current, 17);
+          while (stepIndex < steps.length &&
+              _distanceToStep(current, steps[stepIndex]) < 30) {
+            stepIndex++;
+          }
+          if (Geolocator.distanceBetween(current.latitude, current.longitude,
+                  widget.destination.latitude, widget.destination.longitude) <
+              25) {
+            setState(() {
+              navigating = false;
+              status = 'Has llegado al destino.';
+            });
+            return;
+          }
+          final nearRoute = points.any((p) =>
+              Geolocator.distanceBetween(current.latitude, current.longitude,
+                  p.latitude, p.longitude) <
+              80);
+          if (!nearRoute &&
+              (routeOrigin == null ||
+                  Geolocator.distanceBetween(
+                          current.latitude,
+                          current.longitude,
+                          routeOrigin!.latitude,
+                          routeOrigin!.longitude) >
+                      60)) {
+            _loadRoute();
+          }
+        } else if (routeOrigin == null) {
+          _loadRoute();
+        }
       }, onError: (Object error) {
         if (mounted) setState(() => status = 'No se pudo leer el GPS.');
       });
@@ -385,7 +422,8 @@ class _DirectionsMapState extends State<_DirectionsMap> {
                   '${a.longitude},${a.latitude};${b.longitude},${b.latitude}')
               .replace(queryParameters: {
         'overview': 'full',
-        'geometries': 'geojson'
+        'geometries': 'geojson',
+        'steps': 'true',
       });
       final response = await http.get(uri).timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) throw StateError('Ruta no disponible');
@@ -400,6 +438,13 @@ class _DirectionsMapState extends State<_DirectionsMap> {
       if (!mounted || id != request) return;
       setState(() {
         points = line;
+        routeOrigin = a;
+        steps = [
+          for (final leg in route['legs'] as List)
+            for (final step in leg['steps'] as List)
+              Map<String, dynamic>.from(step as Map),
+        ];
+        stepIndex = 0;
         status =
             '${((route['distance'] as num) / 1000).toStringAsFixed(1)} km · '
             '${((route['duration'] as num) / 60).ceil()} min aprox.';
@@ -411,9 +456,42 @@ class _DirectionsMapState extends State<_DirectionsMap> {
     }
   }
 
+  double _distanceToStep(LatLng current, Map<String, dynamic> step) {
+    final location = (step['maneuver'] as Map)['location'] as List;
+    return Geolocator.distanceBetween(current.latitude, current.longitude,
+        (location[1] as num).toDouble(), (location[0] as num).toDouble());
+  }
+
+  String _instruction(Map<String, dynamic> step) {
+    final maneuver = step['maneuver'] as Map;
+    final type = maneuver['type'];
+    final modifier = maneuver['modifier'];
+    final road = (step['name'] as String?) ?? '';
+    final direction = switch (modifier) {
+      'left' => 'a la izquierda',
+      'right' => 'a la derecha',
+      'slight left' => 'ligeramente a la izquierda',
+      'slight right' => 'ligeramente a la derecha',
+      'sharp left' => 'cerrado a la izquierda',
+      'sharp right' => 'cerrado a la derecha',
+      'uturn' => 'en U',
+      _ => 'recto',
+    };
+    final action = switch (type) {
+      'depart' => 'Sal del punto de partida',
+      'arrive' => 'Llegada al destino',
+      'roundabout' || 'rotary' => 'Entra en la rotonda',
+      'turn' => 'Gira $direction',
+      'merge' => 'Incorpórate $direction',
+      _ => 'Continúa $direction',
+    };
+    return road.isEmpty ? action : '$action · $road';
+  }
+
   @override
   void dispose() {
     subscription?.cancel();
+    navigationMap.dispose();
     super.dispose();
   }
 
@@ -426,6 +504,7 @@ class _DirectionsMapState extends State<_DirectionsMap> {
         Expanded(
             child: FlutterMap(
           key: ValueKey(start == null ? 'waiting' : 'located'),
+          mapController: navigationMap,
           options: MapOptions(
             initialCenter: widget.destination,
             initialZoom: 15,
@@ -482,6 +561,26 @@ class _DirectionsMapState extends State<_DirectionsMap> {
             ),
             Text('Desde tu GPS hasta ${widget.name}'),
             Text(status),
+            if (navigating && start != null && stepIndex < steps.length)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  '${_distanceToStep(start, steps[stepIndex]).round()} m · ${_instruction(steps[stepIndex])}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            FilledButton.icon(
+              onPressed: navigating
+                  ? () => setState(() => navigating = false)
+                  : points.isEmpty || start == null
+                      ? null
+                      : () {
+                          setState(() => navigating = true);
+                          navigationMap.move(start, 17);
+                        },
+              icon: Icon(navigating ? Icons.stop : Icons.navigation),
+              label: Text(navigating ? 'Finalizar' : 'Iniciar'),
+            ),
             TextButton(
                 onPressed: () {
                   if (origin != null) {
