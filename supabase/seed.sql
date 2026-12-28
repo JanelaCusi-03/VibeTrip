@@ -76,6 +76,8 @@ FROM (VALUES
   ('actividades',     'parque',       'Parques',             'park',        '#27AE60'),
   ('actividades',     'aventura',     'Aventura',            'hiking',      '#1E8449'),
   ('entretenimiento', 'bar',          'Bares',               'cocktail',    '#E91E63'),
-  ('entretenimiento', 'discoteca',    'Discotecas',          'music',       '#C2185B')
+  ('entretenimiento', 'discoteca',    'Discotecas',          'music',       '#C2185B'),
+  ('gastronomia',     'mercado',      'Mercados',            'store',       '#F39C12'),
+  ('turismo_cultura', 'artesania',    'Artesanía',           'palette',     '#A569BD')
 ) AS s(parent_slug, slug, name, icon_key, color_hex)
 JOIN categories p ON p.slug = s.parent_slug;

@@ -119,6 +119,20 @@ abstract final class PlaceCategoryCatalog {
       colorValue: 0xFFC2185B,
       parentSlug: 'entretenimiento',
     ),
+    PlaceCategory(
+      slug: 'mercado',
+      name: 'Mercados',
+      iconKey: 'store',
+      colorValue: 0xFFF39C12,
+      parentSlug: 'gastronomia',
+    ),
+    PlaceCategory(
+      slug: 'artesania',
+      name: 'Artesanía',
+      iconKey: 'palette',
+      colorValue: 0xFFA569BD,
+      parentSlug: 'turismo_cultura',
+    ),
   ];
 
   static final Map<String, PlaceCategory> _bySlug = <String, PlaceCategory>{

@@ -22,9 +22,11 @@ class FeedScreen extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     try {
+      final FeedContext feedContext =
+          await ref.read(feedContextProvider.future);
       await ref
           .read(placeRepositoryProvider)
-          .getActivePlaces(forceRefresh: true);
+          .getActivePlaces(forceRefresh: true, area: feedContext.searchArea);
     } on PlacesUnavailableException {
       // El estado de error lo muestra el propio feed.
     }

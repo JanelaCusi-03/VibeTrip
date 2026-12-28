@@ -1,3 +1,4 @@
+import '../../places/domain/entities/search_area.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
@@ -61,6 +62,11 @@ class FeedContext {
 
   final RecommendationContext context;
   final LocationSourceKind locationSource;
+
+  SearchArea get searchArea => SearchArea(
+        center: context.userLocation ?? manualZoneLocation,
+        radiusInMeters: context.searchRadiusInMeters,
+      );
 }
 
 /// Contexto actual: perfil + reloj + GPS (o zona manual) + clima + filtro.
@@ -106,7 +112,10 @@ final FutureProvider<FeedContext> feedContextProvider =
 /// Lugares activos (con caché Offline-First).
 final FutureProvider<List<Place>> placesProvider = FutureProvider<List<Place>>(
   (ref) async {
-    final places = await ref.watch(placeRepositoryProvider).getActivePlaces();
+    final feedContext = await ref.watch(feedContextProvider.future);
+    final places = await ref
+        .watch(placeRepositoryProvider)
+        .getActivePlaces(area: feedContext.searchArea);
     final now = ref.watch(clockProvider)();
     final timer = Timer(const Duration(hours: 6), () => ref.invalidateSelf());
     ref.onDispose(timer.cancel);
@@ -119,6 +128,11 @@ final FutureProvider<List<Place>> placesProvider = FutureProvider<List<Place>>(
       ),
     ];
   },
+);
+
+/// Lugar por id, incluso fuera de la zona actual.
+final placeByIdProvider = FutureProvider.autoDispose.family<Place?, String>(
+  (ref, id) => ref.watch(placeRepositoryProvider).getPlaceById(id),
 );
 
 /// Feed ordenado (RF-07).

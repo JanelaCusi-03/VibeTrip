@@ -1,0 +1,64 @@
+# Importación mensual de lugares desde OpenStreetMap (Entregable 8).
+# Descarga los lugares de Overpass, regenera el JSON y el SQL y abre un PR
+# para que el equipo revise altas, bajas y cambios antes de fusionar.
+name: Importar lugares de OpenStreetMap
+
+on:
+  schedule:
+    - cron: "0 6 1 * *" # día 1 de cada mes, 06:00 UTC
+  workflow_dispatch: {} # también se puede lanzar a mano desde Actions
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: import-places
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    name: Overpass → places_osm.json → seed_places_osm.sql
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Versión fija: builds reproducibles (Flutter 3.50 depreca
+          # package:flutter/material.dart y rompe el análisis estático).
+          flutter-version: 3.47.6
+          cache: true
+
+      - name: Instalar dependencias
+        run: flutter pub get
+
+      - name: Descargar de Overpass y generar JSON
+        run: dart run tool/import_osm_places.dart
+
+      - name: Generar SQL
+        run: >
+          dart run tool/generate_seed_sql.dart
+          --input assets/seed/places_osm.json
+          --output supabase/seed_places_osm.sql
+
+      - name: Validar los datos con las pruebas
+        run: flutter test test/features/places test/tool
+
+      - name: Abrir Pull Request con los cambios
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/actualizar-lugares-osm
+          delete-branch: true
+          title: "chore(seed): actualizar lugares desde OpenStreetMap"
+          commit-message: "chore(seed): refresh OpenStreetMap places"
+          body: |
+            Importación automática mensual desde OpenStreetMap (Overpass API).
+
+            - Revisar el diff de `assets/seed/places_osm.json`: altas, bajas y renombres.
+            - Después del merge, aplicar `supabase/seed_places_osm.sql` en Supabase.
+              Es idempotente: no duplica y no pisa los lugares con `needs_review = false`.
+
+            Datos © OpenStreetMap contributors, licencia ODbL.
