@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/domain/geo_distance.dart';
 import '../../../core/router/app_routes.dart';
 
 import '../../../core/domain/context_types.dart';
@@ -63,15 +62,10 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
       ),
     );
     if (!mounted) return;
-    final GeoPoint origin =
-        ref.read(feedContextProvider).value?.context.userLocation ??
-            manualZoneLocation;
     context.push(Uri(path: AppRoutes.map, queryParameters: <String, String>{
       'lat': '${place.location.latitude}',
       'lon': '${place.location.longitude}',
       'name': place.name,
-      'fromLat': '${origin.latitude}',
-      'fromLon': '${origin.longitude}',
     }).toString());
   }
 
