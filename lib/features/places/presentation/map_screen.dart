@@ -569,18 +569,6 @@ class _DirectionsMapState extends State<_DirectionsMap> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-            FilledButton.icon(
-              onPressed: navigating
-                  ? () => setState(() => navigating = false)
-                  : points.isEmpty || start == null
-                      ? null
-                      : () {
-                          setState(() => navigating = true);
-                          navigationMap.move(start, 17);
-                        },
-              icon: Icon(navigating ? Icons.stop : Icons.navigation),
-              label: Text(navigating ? 'Finalizar' : 'Iniciar'),
-            ),
             TextButton(
                 onPressed: () {
                   if (origin != null) {
