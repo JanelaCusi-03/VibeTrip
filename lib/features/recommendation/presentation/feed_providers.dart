@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
 import '../../../core/domain/tag_vector.dart';
 import '../../places/domain/entities/place_category.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,7 +108,10 @@ final FutureProvider<List<Place>> placesProvider = FutureProvider<List<Place>>(
   (ref) async {
     final places = await ref.watch(placeRepositoryProvider).getActivePlaces();
     final now = ref.watch(clockProvider)();
-    final events = _cuscoEvents(now);
+    final timer = Timer(const Duration(hours: 6), () => ref.invalidateSelf());
+    ref.onDispose(timer.cancel);
+    final remote = await _fetchCuscoEvents(now);
+    final events = remote.isNotEmpty ? remote : _cuscoEvents(now);
     return <Place>[
       ...places,
       ...events.where(
@@ -131,9 +138,14 @@ final FutureProvider<List<RecommendationResult>> feedProvider =
   final List<Place> places = await ref.watch(placesProvider.future);
   final UserProfile profile =
       await ref.read(userProfileControllerProvider.future);
+  final eventsOnly = ref.watch(quickFilterProvider) == QuickFilter.events;
   return ref.read(recommendationEngineProvider).rank(
         profile: profile,
-        candidatePlaces: places,
+        candidatePlaces: eventsOnly
+            ? places
+                .where((p) => p.tagVector.toTagWeights().containsKey('eventos'))
+                .toList()
+            : places,
         context: feedContext.context,
       );
 });
@@ -207,4 +219,92 @@ List<Place> _cuscoEvents(DateTime now) {
           tagVector: TagVector.fromTagWeights(e.tags),
         ),
   ];
+}
+
+// La agenda pública publica tarjetas con fecha y lugar. Solo se ubican en el
+// mapa recintos con coordenadas conocidas.
+Future<List<Place>> _fetchCuscoEvents(DateTime now) async {
+  try {
+    final response = await http
+        .get(Uri.parse('https://www.agendacusco.com/agenda-cultural/'))
+        .timeout(const Duration(seconds: 15));
+    if (response.statusCode != 200) return [];
+    final html = utf8.decode(response.bodyBytes);
+    final cards =
+        RegExp(r'<article class="ac-home-event-card">([\s\S]*?)</article>')
+            .allMatches(html);
+    String plain(String text) => text
+        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&#8217;', '’')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final months = <String, int>{
+      'January': 1,
+      'February': 2,
+      'March': 3,
+      'April': 4,
+      'May': 5,
+      'June': 6,
+      'July': 7,
+      'August': 8,
+      'September': 9,
+      'October': 10,
+      'November': 11,
+      'December': 12,
+    };
+    final datePattern = RegExp(r'(\d{1,2}) de (\w+) de (\d{4})');
+    final venues = <String, GeoPoint>{
+      'qorikancha': const GeoPoint(latitude: -13.5200, longitude: -71.9753),
+      'compañía de jesús':
+          const GeoPoint(latitude: -13.5163, longitude: -71.9789),
+      'nazarenias': const GeoPoint(latitude: -13.5115, longitude: -71.9748),
+    };
+    final results = <Place>[];
+    for (final card in cards) {
+      final body = card.group(1)!;
+      final link =
+          RegExp(r'href="(https://www\.agendacusco\.com/evento/[^"]+)"')
+              .firstMatch(body)
+              ?.group(1);
+      final title =
+          RegExp(r'<h3>\s*<a[^>]*>([\s\S]*?)</a>').firstMatch(body)?.group(1);
+      final dateText = RegExp(r'class="ac-home-event-date">([\s\S]*?)</div>')
+          .firstMatch(body)
+          ?.group(1);
+      final venue = RegExp(r'<span>Lugar</span>([\s\S]*?)</div>')
+          .firstMatch(body)
+          ?.group(1);
+      if (link == null || title == null || dateText == null || venue == null)
+        continue;
+      final dates = datePattern.allMatches(plain(dateText)).toList();
+      if (dates.isEmpty) continue;
+      final last = dates.last;
+      final month = months[last.group(2)];
+      if (month == null) continue;
+      final end =
+          DateTime(int.parse(last.group(3)!), month, int.parse(last.group(1)!));
+      if (end.isBefore(DateTime(now.year, now.month, now.day))) continue;
+      final placeName = plain(venue);
+      GeoPoint? location;
+      for (final entry in venues.entries) {
+        if (placeName.toLowerCase().contains(entry.key)) location = entry.value;
+      }
+      if (location == null) continue;
+      results.add(Place(
+        id: const Uuid().v5(Namespace.url.value, link),
+        name: plain(title),
+        category: PlaceCategoryCatalog.bySlug('turismo_cultura'),
+        location: location,
+        priceLevel: 1,
+        address: placeName,
+        description: '${plain(dateText)}\nFuente: $link',
+        tagVector: TagVector.fromTagWeights(
+            {'cultural': 1, 'arte': 0.8, 'eventos': 1}),
+      ));
+    }
+    return results;
+  } catch (_) {
+    return [];
+  }
 }

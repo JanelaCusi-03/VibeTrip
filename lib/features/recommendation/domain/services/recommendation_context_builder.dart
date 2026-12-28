@@ -7,6 +7,7 @@ import '../entities/recommendation_context.dart';
 enum QuickFilter {
   solo('Solo'),
   friends('Con amigos'),
+  events('Eventos'),
   economic('Económico'),
   nearMe('Cerca de mí');
 
@@ -19,6 +20,7 @@ enum QuickFilter {
 
   RecommendationContext applyTo(RecommendationContext context) =>
       switch (this) {
+        QuickFilter.events => context,
         QuickFilter.solo => context.copyWith(companion: CompanionType.solo),
         QuickFilter.friends =>
           context.copyWith(companion: CompanionType.friends),
