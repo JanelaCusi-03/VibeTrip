@@ -1,3 +1,4 @@
+import '../../features/places/domain/entities/place.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,8 +18,10 @@ final Provider<GoRouter> appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.placeDetailPattern,
-        builder: (context, state) =>
-            PlaceDetailScreen(placeId: state.pathParameters['placeId']!),
+        builder: (context, state) => PlaceDetailScreen(
+          placeId: state.pathParameters['placeId']!,
+          initialPlace: state.extra is Place ? state.extra as Place : null,
+        ),
       ),
       GoRoute(
         path: AppRoutes.map,

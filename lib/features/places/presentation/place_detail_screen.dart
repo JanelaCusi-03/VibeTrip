@@ -20,9 +20,14 @@ import '../domain/entities/place.dart';
 
 /// Detalle de un lugar (RF-10) con favoritos, «Cómo llegar» y descarte.
 class PlaceDetailScreen extends ConsumerStatefulWidget {
-  const PlaceDetailScreen({required this.placeId, super.key});
+  const PlaceDetailScreen({
+    required this.placeId,
+    this.initialPlace,
+    super.key,
+  });
 
   final String placeId;
+  final Place? initialPlace;
 
   @override
   ConsumerState<PlaceDetailScreen> createState() => _PlaceDetailScreenState();
@@ -104,7 +109,9 @@ class _PlaceDetailScreenState extends ConsumerState<PlaceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AsyncValue<List<Place>> places = ref.watch(placesProvider);
+    final AsyncValue<List<Place>> places = widget.initialPlace == null
+        ? ref.watch(placesProvider)
+        : AsyncData<List<Place>>([widget.initialPlace!]);
     final List<RecommendationResult> feedResults =
         ref.watch(feedProvider).value ?? const <RecommendationResult>[];
     final UserProfile? profile = ref.watch(userProfileControllerProvider).value;

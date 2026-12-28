@@ -247,7 +247,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             FilledButton(
               onPressed: () {
                 Navigator.of(sheetContext).pop();
-                context.push(AppRoutes.placeDetail(place.id));
+                context.push(AppRoutes.placeDetail(place.id), extra: place);
               },
               child: const Text('Ver detalle'),
             ),
